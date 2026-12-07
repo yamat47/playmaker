@@ -3,9 +3,10 @@ description: Review one automated dependency-update pull request (Dependabot, Re
 license: MIT
 metadata:
     github-path: skills/review-dependency-bump
-    github-ref: refs/tags/v1.13.0
+    github-ref: refs/tags/v1.15.0
     github-repo: https://github.com/yamat47/github-toolkit
-    github-tree-sha: 7bbddfb5ff8bc9cecdbadd9a26322ccfadbcbef3
+    github-repo-id: "1367099489"
+    github-tree-sha: 7858400db29210c3a6c337585cea0cf2fb74e5d6
 name: review-dependency-bump
 ---
 # Review a dependency bump
@@ -78,6 +79,7 @@ Then, for each entry kept in Step 3, decide whether this codebase reaches it:
 
 - `gh pr checks <n>`: which checks ran, passed, failed, or were skipped. Then ask what the passing checks exercise. A green run on a package no test imports proves that installation works and nothing else; say that in the report.
 - Advisory and audit output the repository already runs (`bundle exec bundler-audit check --update`, `npm audit`, `pnpm audit`, a dependency review check). A failing audit on a grouped PR that names a package another PR bumps is a cross-link, not a reason to hand-edit; note both PRs.
+- Whether merging this PR applies infrastructure: a workflow runs `terraform apply`, or another tool's equivalent, on the push the merge makes. Read the push trigger's path filters and the apply job's conditions against the files the PR changes; a merge that starts no apply is outside this rule. An apply carries out whatever its plan lists, for any bump and not only for a provider. Find where CI leaves the plan it made for the PR (a comment on the PR, the job summary, the job log) and read the result for each stack the apply runs for: no changes, changes, failed, or no plan for this head. A stack the apply runs for and the PR's CI did not plan has no plan. A plan written before the head's plan job ran is not this head's plan.
 - Every row of the "Supply-chain checks" table in the reference that applies to the ecosystem.
 - The bot's scores from Step 1, as numbers with what they measure.
 
@@ -110,6 +112,7 @@ Default policy, which the repository's own instructions override:
 8. A package that the PR's own lockfile change (the three-dot diff) moves backwards is `Hold`; the follow-up is a recreate. A PR that conflicts with the default branch is `Merge after` the bot's rebase. A default branch that moved on after the PR branched is neither, because the merge keeps its versions.
 9. A digest-only image bump with the tag unchanged and a green build is `Merge`.
 10. A manual bump pins with `~>` at patch level (`~> 3.0.7`) or a caret range so later patches flow through the bot; an exact pin without a comment saying why is a follow-up.
+11. Where merging applies infrastructure (Step 5), a bump is `Merge` only when a plan ran for the PR head on every stack the apply runs for and each one reports no changes. A plan that lists changes, a plan that failed, and a head with no plan are each `Hold`, whatever the changelog says: the changes may come from the bump or from drift on the default branch, and the apply makes them either way. The report names the stack and the resources the plan would change.
 
 ## Output
 
@@ -139,6 +142,7 @@ Print the report in this fixed format. The headings never change, so other tools
 ## Signals
 
 - CI: <checks that ran and their result; what they exercise>.
+- Plan: <only where merging applies infrastructure: each stack's result for this head, or that no plan ran>.
 - Advisories: <audit output, or the advisory the update fixes>.
 - Supply chain: <source match, publisher, release age, install scripts, SHA and tag>.
 - Bot scores: <values as printed, with what they measure>.
@@ -163,4 +167,5 @@ Rules for the content: every upstream change carries the version it landed in an
 - [ ] Does the registry source match the repository I read, and is the publisher unchanged?
 - [ ] For an Action, does the SHA match the version comment and a tagged release?
 - [ ] When CI is red, is the companion named with its version, and is the fix routed through the bot?
+- [ ] Where merging applies infrastructure, did I read this head's plan for every stack the apply runs for, and is anything but "no changes" a Hold?
 - [ ] Does the verdict follow the default policy or a repository rule I can cite?

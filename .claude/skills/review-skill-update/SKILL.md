@@ -3,9 +3,10 @@ description: Review one pull request that updates installed Agent Skills, locall
 license: MIT
 metadata:
     github-path: skills/review-skill-update
-    github-ref: refs/tags/v1.13.0
+    github-ref: refs/tags/v1.15.0
     github-repo: https://github.com/yamat47/github-toolkit
-    github-tree-sha: 6c8434d190ed42c8a69fd2c0631f992ee24b3fc2
+    github-repo-id: "1367099489"
+    github-tree-sha: 25fa850ad2898ad0e35ffccd5a32b5af7de19f63
 name: review-skill-update
 ---
 # Review a skill update
@@ -77,13 +78,15 @@ For each rule change and each `description` change:
 
 Then read `gh pr checks <n>`: which checks ran and what they exercise. CI rarely reads installed skills, so a green run says nothing about them unless a check validates skill files; say so in the report.
 
+Check whether merging this PR applies infrastructure: a workflow runs `terraform apply`, or another tool's equivalent, on the push the merge makes. Read the push trigger's path filters and the apply job's conditions against the files the PR changes; a merge that starts no apply is outside this rule. An apply carries out whatever its plan lists, although a skill update changes none of it. Find where CI leaves the plan it made for the PR (a comment on the PR, the job summary, the job log) and read the result for each stack the apply runs for: no changes, changes, failed, or no plan for this head. A stack the apply runs for and the PR's CI did not plan has no plan. A plan written before the head's plan job ran is not this head's plan, and the `update-skills` workflow moves the branch to a new commit on every run. A pull request opened with the workflow's own `GITHUB_TOKEN` starts no workflow, so it often has no plan at all.
+
 ## Step 6: Verdict
 
 Four verdicts, each meaning one thing:
 
-- `Merge`: the changes are text only, the source is unchanged, every change was traced, and no rule conflicts with the repository's instructions or another installed skill. Text changes that meet this are `Merge` however large.
+- `Merge`: the changes are text only, the source is unchanged, every change was traced, no rule conflicts with the repository's instructions or another installed skill, and, where merging applies infrastructure, a plan for this head reports no changes on every stack the apply runs for. Text changes that meet this are `Merge` however large.
 - `Merge after <check>`: as `Merge`, except one thing has to happen first and the check names it: the rule to reconcile, with both files named, or a case the policy below names.
-- `Hold`: a new or changed file that runs code in a vendored skill, a license change, a change of source repository, a skill that newly tells the agent to run commands or reach the network, or an installed directory that does not match the source at the new ref.
+- `Hold`: a new or changed file that runs code in a vendored skill, a license change, a change of source repository, a skill that newly tells the agent to run commands or reach the network, an installed directory that does not match the source at the new ref, or, where merging applies infrastructure, a plan that lists changes, a plan that failed, or no plan for the head.
 - `Insufficient signal`: the change cannot be traced to a release or a commit range that can be read; the report names what would supply the signal.
 
 When more than one applies, `Hold` wins over `Insufficient signal`, and both win over `Merge after`.
@@ -93,6 +96,7 @@ Default policy for the cases the definitions leave open, which the repository's 
 1. A `Not applicable` rule is not a conflict. A skill none of whose rules apply is a follow-up to uninstall it, not a reason to hold.
 2. A new or changed file that runs code in a skill its source repository wrote itself is `Merge after` a person reads the file, and the check names the file.
 3. A skill whose old frontmatter has `github-pinned` moved only because the run passed `unpin`, and the update drops the pin. It is `Merge after` confirming the pin is no longer wanted.
+4. The `Hold` for a plan is for every skill in the PR, whatever the skills change: the apply after the merge makes the changes the plan lists, and without a plan for this head nobody has seen them. The report names the stack and the resources the plan would change, or says that no plan ran.
 ## Output
 
 Print the report in this fixed format. The headings never change, so other tools can split the report by heading; a section with nothing to say contains the single line `None.` When the PR updates more than one skill, print `# Skill update review: <PR title>` once, then one block per skill starting at its own `# Skill update review:` heading, in the order the PR body lists them. The first line under `## Verdict` starts with exactly one of `Merge`, `Merge after <check>`, `Hold`, or `Insufficient signal`, followed by a period; tools read it. Write the sentences in the language the repository uses for pull requests and keep the headings in English.
@@ -127,6 +131,7 @@ Print the report in this fixed format. The headings never change, so other tools
 - Source: <repository and path unchanged or changed; tree SHA and file blobs match the source at the new ref, or which differ>.
 - License: <unchanged, or old to new>.
 - CI: <checks that ran and their result; what they exercise>.
+- Plan: <only where merging applies infrastructure: each stack's result for this head, or that no plan ran>.
 
 ## Follow-ups
 
@@ -146,4 +151,5 @@ Rules for the content: every rule change carries the version it landed in and a 
 - [ ] Did a `description` change get its own line saying which requests now load the skill?
 - [ ] Does "Files that run code" describe each file from its source, or hold `None.`?
 - [ ] Did I check the license, the source repository, and the pin?
+- [ ] Where merging applies infrastructure, did I read this head's plan for every stack the apply runs for, and is anything but "no changes" a Hold?
 - [ ] Does the verdict follow the default policy or a repository rule I can cite?

@@ -101,6 +101,27 @@
     border-color 0.15s;
 }
 
+.playmaker-toolbar__button,
+.playmaker-panel__action {
+  padding: 5px 12px;
+}
+
+/*
+ * What the panel adds to its own buttons sits here rather than beside the panel's other rules. Placed there, each
+ * would follow the :hover rule of the same button at a lower specificity, the order Biome's noDescendingSpecificity rejects.
+ */
+.playmaker-panel__action {
+  align-self: flex-start;
+}
+
+/* A longer name, such as モーション, widens its button rather than wrapping inside it. */
+.playmaker-panel__choice {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  font-size: 0.86em;
+  padding: 3px 2px;
+}
+
 /*
  * The disabled exclusion sits inside :where() so this rule stays at the specificity of the pressed and disabled rules
  * below it, which then win by source order. Outside :where(), the :not() would outrank them and paint the faint hover
@@ -111,11 +132,6 @@
 .playmaker-panel__action:hover {
   border-color: var(--_playmaker-ui-accent);
   background: var(--_playmaker-ui-accent-faint);
-}
-
-.playmaker-toolbar__button,
-.playmaker-panel__action {
-  padding: 5px 12px;
 }
 
 .playmaker-toolbar__button[aria-pressed="true"],
@@ -170,10 +186,6 @@
   color: var(--_playmaker-ui-text-dim);
 }
 
-.playmaker-panel__action {
-  align-self: flex-start;
-}
-
 .playmaker-panel__tips {
   display: flex;
   flex-direction: column;
@@ -206,14 +218,6 @@
 .playmaker-panel__choices {
   display: flex;
   gap: 4px;
-}
-
-/* A longer name, such as モーション, widens its button rather than wrapping inside it. */
-.playmaker-panel__choice {
-  flex: 1 1 auto;
-  white-space: nowrap;
-  font-size: 0.86em;
-  padding: 3px 2px;
 }
 
 .playmaker-panel__row-text {

@@ -16,9 +16,10 @@ updates:
     open-pull-requests-limit: 10
     # Also raise the range specified in package.json itself to the latest (not just follow the lockfile)
     versioning-strategy: increase
-    # Wait 7 days after publication before bumping. pnpm 11 does not install versions published less than
-    # a day ago (minimumReleaseAge), so a PR arriving before that fails install. 7 days is the length zizmor
-    # requires (dependabot-cooldown) to avoid the period right after publication, when withdrawals and replacements are common
+    # Wait 7 days after publication before bumping. pnpm does not accept a version published less than
+    # 7 days ago either (minimumReleaseAge in pnpm-workspace.yaml), so a PR that locks one fails install. 7 days
+    # is the length zizmor requires (dependabot-cooldown) to avoid the period right after publication, when
+    # withdrawals and replacements are common
     cooldown:
       default-days: 7
     commit-message:

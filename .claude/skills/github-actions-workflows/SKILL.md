@@ -3,9 +3,10 @@ description: Background knowledge (not a command) on writing and reviewing GitHu
 license: MIT
 metadata:
     github-path: skills/github-actions-workflows
-    github-ref: refs/tags/v1.13.0
+    github-ref: refs/tags/v1.16.0
     github-repo: https://github.com/yamat47/github-toolkit
-    github-tree-sha: 4a56ae4c7f5d696c19a12a51276d0c1173afc168
+    github-repo-id: "1367099489"
+    github-tree-sha: 317753eea2ce5771c3f1572d565cfd3889286359
 name: github-actions-workflows
 ---
 # GitHub Actions workflows
@@ -231,7 +232,7 @@ updates:
       default-days: 7
 ```
 
-Wait seven to fourteen days before adopting a new version of an action, so a poisoned release is caught by others first. Disagreement: the Dependabot changelog says `cooldown` covers every supported ecosystem except one and issue reports show it applied to Actions using tag commit dates, while the options reference does not list `github-actions` under cooldown, and some teams enforce the delay with a different updater or a pin tool's minimum-age flag instead.
+Wait seven to fourteen days before adopting a new version of an action, so a poisoned release is caught by others first. The options reference lists `default-days` for GitHub Actions (read 2026-12-12); the `semver-*-days` keys are the ones it does not support there. Dependabot applies the cooldown to version updates only, so a security update does not wait. Some teams enforce the delay with a different updater or a pin tool's minimum-age flag instead.
 
 When reviewing a bump of an action, enumerate the inputs the workflow passes and the outputs it reads, confirm each is unchanged in the new version's release notes, and state the rollback (reverting one line). When a deprecation is fixed in one repository, check the sibling repositories that share the pattern.
 

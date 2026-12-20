@@ -26,7 +26,7 @@ The detailed specification of the commercial software is out of scope for this P
 ### 2.1 What this library is responsible for
 
 - **Rendering** American football play diagrams (field, players, lines)
-- The **editing UI** for play diagrams (toolbar, property panel, operations)
+- The **editing UI** for play diagrams (toolbar, operations)
 - The **data representation** of play diagrams (`PlayData` input and output, versioning)
 - **Image export** of play diagrams (PNG)
 
@@ -97,7 +97,7 @@ The MVP provides the following feature set. API signatures, type definitions, an
   This keeps rows and columns aligned without an operation for aligning elements to each other. One diagram holds up to 64 players (a typical diagram has about 22)
 - Each player is displayed with a shape (circle or square) and a label. Typing with a player selected edits its label, and so does a double-click on a player; the label shows on the diagram while it is typed
 - Dragging a player moves the lines that start at it along with it, keeping their shape. Holding Option (Alt) moves the player alone
-- Color and fill (outline or solid) can be set per player and reset to the default. A new player takes the shape, color, and fill of the player last styled in the panel, and a new line takes the curve and color of the line last styled, so a run of similar elements is styled once. The color is chosen in the panel from the theme's default color and 3 more
+- Color and fill (outline or solid) can be set per player and reset to the default. A new player takes the shape, color, and fill of the player last styled in the toolbar, and a new line takes the curve and color of the line last styled, so a run of similar elements is styled once. The color is chosen in the toolbar from the theme's default color and 3 more
 
 ### 5.3 Line drawing
 
@@ -127,11 +127,11 @@ In edit mode the following editing operations are available:
 - Flip the whole play left to right, so a play drawn to one side can be run to the other
 - See before pressing what a press would act on: the player or line under the pointer is marked, and the pointer shape says whether a press grabs, selects, places, or starts something
 
-The toolbar and property panel are placed around the Canvas.
+The toolbar is placed above the Canvas. It holds the tools, Undo and Redo, the field zone, and the flip, and while a player or a line is selected, the properties of that element and the button that deletes it. Its buttons show pictures, with their names as tooltips, and no text explains the gestures. Selecting an element does not move the diagram.
 
 ### 5.5 view mode
 
-Displays the play diagram read-only. The editing UI (toolbar, property panel, drag operations, and so on) is disabled.
+Displays the play diagram read-only. The editing UI (toolbar, drag operations, and so on) is disabled.
 
 ### 5.6 Formation templates
 
@@ -171,7 +171,7 @@ Dependencies are kept to a range that fits naturally in the bundle of the commer
 
 ### 6.5 Style customization through CSS variables
 
-The colors of the field, players, lines, and selection, and the colors and fonts of the toolbar and property panel, are provided as CSS variables (`--playmaker-*`).
+The colors of the field, players, lines, and selection, and the colors and fonts of the toolbar, are provided as CSS variables (`--playmaker-*`).
 The commercial software overrides the CSS variables on the element where Playmaker is placed or on one of its ancestors to match its design system.
 The fonts for yard numbers and player labels are fixed to the bundled ones and cannot be overridden.
 
@@ -182,7 +182,7 @@ Because the commercial software persists and restores `PlayData`, the version ma
 
 ### 6.7 Language of the built-in UI
 
-The toolbar and property panel are English by default. Japanese is bundled, and the commercial software chooses the language with the `locale` option at construction.
+The names and tooltips of the toolbar are English by default. Japanese is bundled, and the commercial software chooses the language with the `locale` option at construction.
 The language is fixed for the lifetime of the instance. Error messages and warnings are English regardless of the locale, because they are for developers.
 
 ## 7. Success criteria

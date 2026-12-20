@@ -152,7 +152,7 @@ export class EditorController extends Disposable implements IEditorController {
   // that must not remove the bend the drag just moved.
   private pressOrigin: FieldPosition | undefined;
   private lastPressDragged = false;
-  // A label being typed in the panel, shown on its player until it is committed. Unlike a drag or
+  // A label being typed in the toolbar, shown on its player until it is committed. Unlike a drag or
   // a drawing, which any change to the diagram ends, it is committed before anything else the
   // editor does, so a typed label is never lost to another edit.
   private labelDraft: LabelDraft | undefined;
@@ -160,7 +160,7 @@ export class EditorController extends Disposable implements IEditorController {
   // kept: the frame works out what is under it when it is read, so the mark follows any change to
   // the diagram, the selection, or the tool while the pointer rests.
   private pointer: FieldPosition | undefined;
-  // The style of the player and of the line last styled in the panel, given to the next player
+  // The style of the player and of the line last styled in the toolbar, given to the next player
   // placed and the next line drawn, so a run of defenders or of curved routes is styled once.
   private playerStyle: PlayerStyle = { shape: DEFAULT_PLAYER_SHAPE };
   private lineStyle: LineStyle = { interpolation: DEFAULT_LINE_INTERPOLATION };
@@ -192,7 +192,8 @@ export class EditorController extends Disposable implements IEditorController {
 
   getViewState(): EditorViewState {
     const { players, lines } = this.model.getSnapshot();
-    const isDrawing = this.interaction?.type === "draw-line";
+    const drawing = this.interaction?.type === "draw-line" ? this.interaction : undefined;
+    const isDrawing = drawing !== undefined;
     const isTypingLabel = this.labelDraft !== undefined;
     return {
       tool: this.tool,
@@ -202,6 +203,7 @@ export class EditorController extends Disposable implements IEditorController {
       canRedo: this.commands.canRedo && !isTypingLabel,
       fieldZone: this.model.getFieldZone(),
       isDrawing,
+      canFinishLine: drawing !== undefined && drawing.points.length > 0,
       isTypingLabel,
       remainingPlayerSlots: MAX_PLAYERS - players.length,
       canStartLine: lines.length < MAX_LINES,
@@ -410,7 +412,7 @@ export class EditorController extends Disposable implements IEditorController {
       }
       this.execute(new AddLineCommand(line));
       // The tool stays, because the lines of a play come in runs (all the blocks, all the routes),
-      // and the drawn line is selected so the panel can adjust it before the next one starts.
+      // and the drawn line is selected so the toolbar can adjust it before the next one starts.
       this.setSelection({ kind: "line", id: line.id });
     });
   }
@@ -784,8 +786,8 @@ export class EditorController extends Disposable implements IEditorController {
     if (!isToolAvailable(kind, this.getViewState())) {
       return;
     }
-    // Left selected, the panel and the handles would keep pointing at another element while the
-    // new line is drawn, and a panel edit would change that element instead of the new line.
+    // Left selected, the toolbar and the handles would keep pointing at another element while the
+    // new line is drawn, and an edit from the toolbar would change that element, not the new line.
     this.setSelection(NO_SELECTION);
     this.setInteraction(startDrawing(player, kind, this.lineStyle, pos));
   }

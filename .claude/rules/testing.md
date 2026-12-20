@@ -15,7 +15,7 @@ Verify editing behavior with specification tests that use `PlaySession` and `IEd
 
 - Put them in `src/common/specs/<feature>.test.ts`. Use one file per feature, not one per source file
 - The entry point is `openPlay` in `src/test-support/play-driver.ts`. Operate in yard coordinates (`yd(lateral, downfield)`), and
-  use `click`, `drag`, and `startLine` for clicks, drags, and starting a drawing. Call `editor` directly for tool switching, Undo, and edits from the panel
+  use `click`, `drag`, and `startLine` for clicks, drags, and starting a drawing. Call `editor` directly for tool switching, Undo, and edits from the toolbar
 - Observe only session reads (`getPlayData()`, `getSnapshot()`, `fieldZone`) and the return value of `loadFormation`,
   view state (`editor.getViewState()`, `editor.getFrame()`, `editor.getSelectedPlayer()`, `editor.getSelectedLine()`),
   and notifications (`onChange`, `notified`, `session.onDidChange`, `session.onDidReset`, `editor.onDidRequestLabelEdit`)

@@ -49,10 +49,10 @@ export interface DragInteraction {
   readonly alone: boolean;
 }
 
-/** The parts of a player a new player takes over from the last one styled in the panel. */
+/** The parts of a player a new player takes over from the last one styled in the toolbar. */
 export type PlayerStyle = Pick<Player, "shape" | "color" | "fill">;
 
-/** The parts of a line a new line takes over from the last one styled in the panel. */
+/** The parts of a line a new line takes over from the last one styled in the toolbar. */
 export type LineStyle = Pick<Line, "interpolation" | "color">;
 
 export interface DrawInteraction {

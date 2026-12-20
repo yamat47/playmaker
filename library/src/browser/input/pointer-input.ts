@@ -109,7 +109,7 @@ export class PointerInput extends Disposable {
           controller.deleteSelection();
           return;
         case "type-label":
-          // Not prevented: the panel focuses the label input during this keydown, and the
+          // Not prevented: the toolbar focuses the label input during this keydown, and the
           // character then goes into it.
           controller.requestLabelEdit();
           return;

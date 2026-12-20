@@ -61,7 +61,7 @@ export function composePreview(data: SceneData, interaction: Interaction | undef
   }
 }
 
-/** A label typed in the panel and not committed yet. */
+/** A label typed in the toolbar and not committed yet. */
 export interface LabelDraft {
   readonly playerId: string;
   readonly label: string;

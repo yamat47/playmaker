@@ -9,7 +9,7 @@ import type { FieldPosition, Player } from "../model/player.js";
 
 /**
  * The line tools are named after the kind of line they draw. Choosing the kind before drawing
- * saves changing it in the panel afterward, which is how a coach thinks: the blocks, then the
+ * saves changing it in the toolbar afterward, which is how a coach thinks: the blocks, then the
  * routes, then the motion.
  */
 export const EDITOR_TOOL_VALUES = ["select", "add-player", ...LINE_KIND_VALUES] as const;
@@ -73,7 +73,12 @@ export interface EditorViewState {
   readonly fieldZone: FieldZone;
   /** Whether a line is being drawn (waiting for commit or cancel). */
   readonly isDrawing: boolean;
-  /** Whether a label typed in the panel is waiting to be committed. */
+  /**
+   * Whether the line being drawn has a point to end at, so that committing it adds a line. A
+   * drawing that has only its starting player is dropped by a commit.
+   */
+  readonly canFinishLine: boolean;
+  /** Whether a label typed in the toolbar is waiting to be committed. */
   readonly isTypingLabel: boolean;
   /** How many more players can be placed. An operation placing more than this does nothing. */
   readonly remainingPlayerSlots: number;
@@ -124,7 +129,7 @@ export interface IEditorScene {
   /**
    * Fires when the keys are to go into the selected player's label: when a player is
    * double-clicked, and when typing starts with a player selected. It fires after the view state
-   * notification, so the panel already shows the player.
+   * notification, so the toolbar already shows the player's controls.
    */
   readonly onDidRequestLabelEdit: Event<void>;
   getViewState(): EditorViewState;
@@ -162,7 +167,7 @@ export interface IEditorGestures {
   doubleClick(pos: FieldPosition): void;
 }
 
-/** Edits invoked from the toolbar, the panels, and keyboard input. */
+/** Edits invoked from the toolbar and keyboard input. */
 export interface IEditorActions {
   setTool(tool: EditorTool): void;
   commitLine(): void;
@@ -194,7 +199,7 @@ export interface IEditorActions {
   redo(): void;
 }
 
-/** The surface for UI such as a toolbar or a panel that reads the view and invokes edits. */
+/** The surface for UI such as a toolbar that reads the view and invokes edits. */
 export type IEditorUi = IEditorActions & IEditorScene;
 
 export interface IEditorController extends IEditorScene, IEditorGestures, IEditorActions {}

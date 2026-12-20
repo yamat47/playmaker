@@ -18,7 +18,7 @@ interface ThemeToken {
 
 /**
  * The theme variables for the colors drawn on the canvas, with defaults for when the host does not
- * declare them. The toolbar and panel colors are decided by CSS alone, so they are not listed here.
+ * declare them. The toolbar's colors are decided by CSS alone, so they are not listed here.
  */
 export const THEME_TOKENS = {
   fieldGrass: { property: "--playmaker-field-grass", fallback: WHITE },
@@ -41,7 +41,7 @@ export const THEME_TOKENS = {
   lineBlock: { property: "--playmaker-line-block", fallback: BLACK },
   lineMotion: { property: "--playmaker-line-motion", fallback: BLACK },
   /**
-   * The three colors the panel offers for players and lines besides the default color. The
+   * The three colors the toolbar offers for players and lines besides the default color. The
    * numbering starts at 2 because the first swatch is the theme's default color.
    */
   swatch2: { property: "--playmaker-swatch-2", fallback: RED },

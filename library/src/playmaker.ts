@@ -7,7 +7,6 @@ import {
   PLAYMAKER_LOCALE_VALUES,
   type PlaymakerLocale,
   PointerInput,
-  PropertyPanel,
   renderSceneToPng,
   replaceKeepingFocus,
   resolveMessages,
@@ -119,7 +118,7 @@ export interface PlaymakerOptions {
   /** A listener added to `onDidChange` at construction. Dispose the Playmaker to remove it. */
   onChange?: ((data: PlayData) => void) | undefined;
   /**
-   * Language of the built-in UI (the toolbar and the property panel). The default is "en".
+   * Language of the built-in UI (the toolbar). The default is "en".
    * Fixed at construction; to switch, construct again with the same data.
    * Error messages are English regardless of the locale, because they are for developers.
    */
@@ -149,7 +148,7 @@ export class Playmaker implements IDisposable {
   private readonly session: PlaySession;
   private currentMode: PlaymakerMode;
   private readonly messages: Messages;
-  private panel: PropertyPanel | undefined;
+  private toolbar: Toolbar | undefined;
   // UI and input attached to the current controller. Reattached when it or the mode changes.
   private ui: DisposableStore;
 
@@ -191,7 +190,7 @@ export class Playmaker implements IDisposable {
 
   /**
    * Switches the mode. The diagram and Undo history stay; only the editing UI and the pointer and
-   * key input are attached or detached. View commits a label being typed in the panel, as an edit,
+   * key input are attached or detached. View commits a label being typed in the toolbar, as an edit,
    * cancels a drag or drawing in progress, and draws no selection highlight.
    */
   setMode(mode: PlaymakerMode): void {
@@ -307,7 +306,7 @@ export class Playmaker implements IDisposable {
   /**
    * Exports the play diagram as committed at the time of the call as a PNG image (Blob).
    * The selection highlight, waypoint handles, the shape of a drag or drawing in progress, and the
-   * toolbar and panel are not included. Usable in both view and edit mode.
+   * toolbar are not included. Usable in both view and edit mode.
    * Draws after the bundled font has finished loading, so even a call right after construction
    * renders the yard numbers and player labels in the bundled font. If the font fails to load,
    * draws with a fallback font. Rejects without throwing when a canvas cannot be obtained, the
@@ -321,7 +320,7 @@ export class Playmaker implements IDisposable {
   }
 
   /**
-   * Re-reads the colors of the diagram and the panel from the theme CSS variables. The browser does
+   * Re-reads the colors of the diagram and the toolbar from the theme CSS variables. The browser does
    * not report CSS variable changes, so the host calls this after changing them on an ancestor.
    */
   refresh(): void {
@@ -330,7 +329,7 @@ export class Playmaker implements IDisposable {
       return;
     }
     this.surface.refresh();
-    this.panel?.refresh();
+    this.toolbar?.refresh();
   }
 
   dispose(): void {
@@ -356,12 +355,9 @@ export class Playmaker implements IDisposable {
   private createUi(): DisposableStore {
     const ui = new DisposableStore();
     const controller = this.session.controller;
-    this.panel = undefined;
+    this.toolbar = undefined;
     if (this.currentMode === "edit") {
-      ui.add(new Toolbar(this.root, controller, this.messages));
-      this.panel = ui.add(
-        new PropertyPanel(this.root, controller, this.surface.canvas, this.messages),
-      );
+      this.toolbar = ui.add(new Toolbar(this.root, controller, this.surface.canvas, this.messages));
       ui.add(new PointerInput(this.root, this.surface, controller));
     }
     return ui;

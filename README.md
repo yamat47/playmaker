@@ -65,7 +65,7 @@ const subscription = playmaker.onDidChange((data) => preview(data));
 | `get mode` / `setMode(mode)` | Switches between `edit` / `view`. The diagram and the Undo history remain |
 | `get fieldZone` / `setFieldZone(zone)` | The field zone (`middle` / `redzone` / `own-redzone`) |
 | `exportToPng(options?): Promise<Blob>` | Exports a PNG without the editing UI. `options.width` sets the output width (px). The upper limit is 4096 |
-| `refresh()` | Re-reads the colors of the diagram and the panel after you change the theme's CSS variables |
+| `refresh()` | Re-reads the colors of the diagram and the toolbar after you change the theme's CSS variables |
 | `dispose()` | Releases the DOM, subscriptions, and resources. Later changes do nothing and only warn during development |
 
 `renderPlayToPng(data, options?): Promise<Blob>` draws a diagram as the same PNG without constructing a `Playmaker`,
@@ -133,28 +133,31 @@ Horizontally, the range runs from the sideline to `FIELD_WIDTH_YARDS` (53). Vert
 
 ### Modes
 
-- `edit`: edit with the toolbar, the properties panel, and pointer operations. Undo = `Cmd/Ctrl+Z`,
+- `edit`: edit with the toolbar and pointer operations. Undo = `Cmd/Ctrl+Z`,
   Redo = `Cmd/Ctrl+Shift+Z` or `Cmd/Ctrl+Y`, Delete or Backspace deletes the selection (or only the
   clicked bend of a selected line), and Esc steps back (cancels the drag or drawing in progress, then
   lets go of the clicked bend, then clears the selection, then returns to the select tool).
-  A double-click or Enter finishes the line being drawn.
+  A double-click or Enter finishes the line being drawn; while one is drawn, the toolbar also shows a button that finishes it and one that cancels it.
   Dragging a player moves its lines along with it; hold Option (Alt) to move the player alone.
   On a selected line, drag the small hollow circle halfway along a segment to add a bend there,
   and double-click a bend to remove it.
   Type with a player selected, or double-click it, to edit its label.
-  With nothing selected, the panel flips the play left to right.
-  The toolbar sits above the diagram and the panel sits to its right. Neither overlaps the diagram.
-  The diagram is drawn at a size that fits the container area left after excluding them
+  The toolbar sits above the diagram and does not overlap it. It holds the tools, Undo and Redo, the ball position,
+  and the flip, followed by the properties of the selected player or line. Its buttons show pictures, with their names as tooltips.
+  Its height does not change with the selection: 46px, or 84px in two rows when the container is narrower than 920px.
+  In `edit` mode the container needs a width of its own (a block, a grid cell, a flex item that grows): the editor does not give it one,
+  and a container that takes its width from its content collapses. Below about 450px the toolbar's first row is cut off
+  The diagram is drawn at a size that fits the container area left under the toolbar and the 12px below it
 - `view`: read-only. No editing UI is shown
 - Switching with `setMode` only attaches or detaches the editing UI and input. The diagram and the Undo history remain
-  (a label being typed in the panel is committed first, as an edit)
+  (a label being typed in the toolbar is committed first, as an edit)
 
 ### Style customization
 
 The colors and the UI font can be overridden with the CSS custom properties `--playmaker-*`.
 Set them on the element that holds Playmaker or on one of its ancestors.
 The fonts for yard numbers and player labels are fixed to the bundled ones and cannot be overridden.
-When you change the variables after construction, call `refresh()` to apply them to the diagram and the panel.
+When you change the variables after construction, call `refresh()` to apply them to the diagram and the toolbar.
 
 The default colors come from the Material Design palette. The field has white grass with gray lines, and players and lines are black by default.
 The UI font lists Roboto first and falls back to system-ui when it is unavailable.
@@ -175,9 +178,9 @@ Variables take the form `--playmaker-<part>-<component>`. The following are avai
 - Field: `field-grass`, `field-oob`, `field-endzone`, `field-line`, `field-number`, `field-goal-line`, `field-pylon`, `field-goalpost`, and `field-grid` for the grid dots laid out in edit mode
 - Players: `player-color` for players with no color set, and `player-label` for the labels of solid players. The inside of an outline player is filled with `field-grass`
 - Lines: `line-route`, `line-block`, `line-motion`
-- The 3 colors the panel offers for players and lines besides the default color: `swatch-2` through `swatch-4`
+- The 3 colors the toolbar offers for players and lines besides the default color: `swatch-2` through `swatch-4`
 - Selection: `selection`, and `selection-outline` for the outline of the handles
-- Toolbar and panel: `ui-font`, `ui-surface`, `ui-border`, `ui-text`, `ui-accent`, and `ui-accent-text` for the text color of pressed buttons
+- Toolbar: `ui-font`, `ui-surface`, `ui-border`, `ui-text`, `ui-accent`, and `ui-accent-text` for the pictures of pressed buttons
 
 ## Supported environments
 

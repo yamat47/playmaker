@@ -44,7 +44,7 @@ It assumes modern browsers and mouse input on a PC.
 - Positions snap to a 0.5-yard grid
 - Load the bundled formation and play presets (`FORMATION_PRESETS`, `PLAY_PRESETS`)
 - Export a PNG without the editing UI (`exportToPng`)
-- Match the colors and fonts to the host with CSS variables (`--playmaker-*`)
+- Match the colors, the font, and the toolbar's shape to the host with CSS variables (`--playmaker-*`)
 
 The list of the public API, the shape of `PlayData`, and the theme variables are in the repository README.
 

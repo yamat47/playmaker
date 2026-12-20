@@ -65,7 +65,7 @@ export class CanvasSurface extends Disposable {
     );
 
     // The first draw is left to the ResizeObserver notification after observe. When constructed,
-    // the host has not placed the toolbar or panel, so a draw here would be thrown away by the
+    // the host has not placed the toolbar, so a draw here would be thrown away by the
     // resize that follows.
     this.watchDevicePixelRatio();
     this.redrawWhenFontLoads();

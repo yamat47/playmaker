@@ -2,8 +2,8 @@
  * The public --playmaker-ui-* variables are not declared here. Declaring them would block values that
  * the host overrides on an ancestor element. Defaults are written once on the internal --_playmaker-ui-* variables, and each rule reads those.
  * Defaults for the colors drawn on the canvas are in browser/theme/tokens.ts.
- * The default look follows Material Design. Surfaces are paper (raised with a shadow), pressable things are
- * outlined buttons, and the pressed state is a filled button. Dim text and divider colors are derived from the
+ * The default look follows Material Design. The toolbar is paper (raised with a shadow), its buttons are pictures
+ * without a frame, and the pressed state is a filled button. Dim text and divider colors are derived from the
  * public variables with color-mix, so they follow when the host switches the text and surface colors to a dark scheme.
  */
 .playmaker-root {
@@ -23,8 +23,9 @@
   --_playmaker-ui-text-dim: color-mix(in srgb, var(--_playmaker-ui-text) 60%, transparent);
   --_playmaker-ui-text-disabled: color-mix(in srgb, var(--_playmaker-ui-text) 30%, transparent);
   --_playmaker-ui-divider: color-mix(in srgb, var(--_playmaker-ui-text) 12%, transparent);
-  --_playmaker-ui-accent-faint: color-mix(in srgb, var(--_playmaker-ui-accent) 8%, transparent);
-  --_playmaker-ui-accent-outline: color-mix(in srgb, var(--_playmaker-ui-accent) 50%, transparent);
+  --_playmaker-ui-hover: color-mix(in srgb, var(--_playmaker-ui-text) 8%, transparent);
+  /* One control of the toolbar: a button is a square of this size, and a row of controls is this tall. */
+  --_playmaker-ui-control: 32px;
 
   width: 100%;
   height: 100%;
@@ -44,22 +45,26 @@
 
 /*
  * The editing UI is placed as HTML rather than drawn on the canvas, so it does not appear in the exported PNG.
- * Overlaying it on the canvas would hide the field, so lay it out above and beside the canvas with grid.
+ * Overlaying it on the canvas would hide the field, so the toolbar is laid out above the canvas with grid.
+ * The root is a container so that the toolbar can go to two rows by the root's own width, whatever the page around it.
  */
 .playmaker-root[data-mode="edit"] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
-    "toolbar toolbar"
-    "stage panel";
+    "toolbar"
+    "stage";
   gap: 12px;
+  container: playmaker / inline-size;
 }
 
+/* The canvas holds the focus so that the shortcuts reach it, which is not a state the user chose, so it shows no ring. */
 .playmaker-canvas {
   display: block;
   width: 100%;
   height: 100%;
+  outline: none;
 }
 
 /*
@@ -70,209 +75,226 @@
   touch-action: none;
 }
 
+/*
+ * One row: the controls that are always there, then those of the selection. Both parts keep the height of one control
+ * whatever they hold, the selection's part also when it is empty, so the toolbar is as tall with something selected
+ * as with nothing, and the field under it never moves.
+ */
 .playmaker-toolbar {
   grid-area: toolbar;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 6px 8px;
   border: 1px solid var(--_playmaker-ui-divider);
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--_playmaker-ui-surface);
   color: var(--_playmaker-ui-text);
   box-shadow: var(--_playmaker-ui-shadow);
 }
 
-/* Outlined button. The toolbar actions and the panel's buttons share the same shape. */
-.playmaker-toolbar__button,
-.playmaker-panel__choice,
-.playmaker-panel__action {
-  font: inherit;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  border: 1px solid var(--_playmaker-ui-accent-outline);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--_playmaker-ui-accent);
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
+.playmaker-toolbar__controls,
+.playmaker-toolbar__selection {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--_playmaker-ui-control);
 }
 
-.playmaker-toolbar__button,
-.playmaker-panel__action {
-  padding: 5px 12px;
+.playmaker-toolbar__selection {
+  gap: 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--_playmaker-ui-divider);
+}
+
+.playmaker-toolbar__selection:empty {
+  border-left-color: transparent;
 }
 
 /*
- * What the panel adds to its own buttons sits here rather than beside the panel's other rules. Placed there, each
- * would follow the :hover rule of the same button at a lower specificity, the order Biome's noDescendingSpecificity rejects.
+ * Below this width the two parts do not fit side by side with a player selected, which is the widest the selection's
+ * part gets. The toolbar then has two rows at all times, not only while something is selected: a second row that came
+ * and went with the selection would move the field under the pointer.
  */
-.playmaker-panel__action {
-  align-self: flex-start;
+@container playmaker (width < 920px) {
+  .playmaker-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .playmaker-toolbar__selection {
+    padding-left: 0;
+    border-left: 0;
+  }
 }
 
-/* A longer name, such as モーション, widens its button rather than wrapping inside it. */
-.playmaker-panel__choice {
-  flex: 1 1 auto;
-  white-space: nowrap;
-  font-size: 0.86em;
-  padding: 3px 2px;
+.playmaker-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.playmaker-toolbar__button {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--_playmaker-ui-control);
+  height: var(--_playmaker-ui-control);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--_playmaker-ui-text);
+  cursor: pointer;
+  transition: background-color 0.15s;
 }
 
 /*
  * The disabled exclusion sits inside :where() so this rule stays at the specificity of the pressed and disabled rules
- * below it, which then win by source order. Outside :where(), the :not() would outrank them and paint the faint hover
- * background behind the white text of a pressed button.
+ * below it, which then win by source order. Outside :where(), the :not() would outrank them and paint the hover
+ * background behind the white picture of a pressed button.
  */
-.playmaker-toolbar__button:hover:where(:not([aria-disabled="true"])),
-.playmaker-panel__choice:hover,
-.playmaker-panel__action:hover {
-  border-color: var(--_playmaker-ui-accent);
-  background: var(--_playmaker-ui-accent-faint);
+.playmaker-toolbar__button:hover:where(:not([aria-disabled="true"])) {
+  background: var(--_playmaker-ui-hover);
 }
 
-.playmaker-toolbar__button[aria-pressed="true"],
-.playmaker-panel__choice[aria-pressed="true"] {
+/* The primary button names its class twice to have the specificity of the pressed rule, and so to win over the hover rule by source order as that one does. */
+.playmaker-toolbar__button.playmaker-toolbar__button--primary,
+.playmaker-toolbar__button[aria-pressed="true"] {
   background: var(--_playmaker-ui-accent);
-  border-color: var(--_playmaker-ui-accent);
   color: var(--_playmaker-ui-accent-text);
 }
 
 .playmaker-toolbar__button[aria-disabled="true"] {
-  border-color: var(--_playmaker-ui-divider);
   color: var(--_playmaker-ui-text-disabled);
   cursor: not-allowed;
 }
 
+/* Buttons of which one is pressed (the tools, a shape, a kind) share one frame, so they read as one choice. */
+.playmaker-toolbar__segment {
+  flex: none;
+  display: flex;
+  border: 1px solid var(--_playmaker-ui-border);
+  border-radius: 4px;
+}
+
+/* The frame takes 1px on every side, and the buttons inside give it up, so the group is as tall as a single button. */
+.playmaker-toolbar__segment .playmaker-toolbar__button {
+  height: calc(var(--_playmaker-ui-control) - 2px);
+  border-radius: 0;
+}
+
+.playmaker-toolbar__segment .playmaker-toolbar__button:first-child {
+  border-radius: 3px 0 0 3px;
+}
+
+.playmaker-toolbar__segment .playmaker-toolbar__button:last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+.playmaker-toolbar__segment .playmaker-toolbar__button + .playmaker-toolbar__button {
+  border-left: 1px solid var(--_playmaker-ui-divider);
+}
+
 .playmaker-toolbar__sep {
+  flex: none;
   width: 1px;
-  align-self: stretch;
+  height: 20px;
   margin: 0 4px;
   background: var(--_playmaker-ui-divider);
 }
 
-.playmaker-panel {
-  grid-area: panel;
-  align-self: start;
-  box-sizing: border-box;
-  width: 220px;
-  max-height: 100%;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px 16px 16px;
-  border: 1px solid var(--_playmaker-ui-divider);
+/* The native select without its own arrow, which every browser draws differently; the chevron is laid over its right end. */
+.playmaker-toolbar__select {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.playmaker-toolbar__select select {
+  appearance: none;
+  height: var(--_playmaker-ui-control);
+  padding: 0 30px 0 10px;
+  font: inherit;
+  border: 1px solid var(--_playmaker-ui-border);
   border-radius: 4px;
   background: var(--_playmaker-ui-surface);
   color: var(--_playmaker-ui-text);
-  box-shadow: var(--_playmaker-ui-shadow);
+  cursor: pointer;
 }
 
-/* Font sizes are ratios of the root's 14px, so the toolbar and panel scale together. */
-.playmaker-panel__title {
-  margin: 0;
-  font-size: 1.15em;
-  font-weight: 500;
-}
-
-.playmaker-panel__hint {
-  margin: 0;
-  font-size: 1em;
-  line-height: 1.5;
+.playmaker-toolbar__select .playmaker-icon {
+  position: absolute;
+  right: 6px;
   color: var(--_playmaker-ui-text-dim);
 }
 
-.playmaker-panel__tips {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding-left: 1.2em;
-  font-size: 0.93em;
-  line-height: 1.5;
-  color: var(--_playmaker-ui-text-dim);
-}
-
-.playmaker-panel__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Remove the label's box and line up the text and input inside it in the same row flex as the parts placed outside the label. */
-.playmaker-panel__label {
-  display: contents;
-}
-
-/* Buttons for a choice among a few options sit under their name and share the row's width. */
-.playmaker-panel__row--stacked {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-}
-
-.playmaker-panel__choices {
-  display: flex;
-  gap: 4px;
-}
-
-.playmaker-panel__row-text {
-  margin-right: auto;
-  white-space: nowrap;
-  color: var(--_playmaker-ui-text-dim);
-}
-
-.playmaker-panel__row input {
+/* Wide enough for a position name such as QB or WILL; a longer label scrolls inside the input. */
+.playmaker-toolbar__input {
+  flex: none;
+  box-sizing: border-box;
+  width: 84px;
+  height: 28px;
+  padding: 0 8px;
   font: inherit;
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 4px 8px;
   border: 1px solid var(--_playmaker-ui-border);
   border-radius: 4px;
   background: var(--_playmaker-ui-surface);
   color: var(--_playmaker-ui-text);
 }
 
-.playmaker-panel__row input:hover {
+.playmaker-toolbar__input::placeholder {
+  color: var(--_playmaker-ui-text-dim);
+}
+
+.playmaker-toolbar__input:hover,
+.playmaker-toolbar__select select:hover {
   border-color: var(--_playmaker-ui-text);
 }
 
-.playmaker-root :is(button, input):focus-visible {
+.playmaker-root :is(button, input, select):focus-visible {
   outline: 2px solid var(--_playmaker-ui-accent);
   outline-offset: 1px;
 }
 
-.playmaker-panel__swatches {
+.playmaker-toolbar__swatches {
+  flex: none;
   display: flex;
-  flex: 0 0 auto;
+  align-items: center;
   gap: 6px;
 }
 
-/* Player colors. Outlines in the top row and fills in the bottom row, with the same color stacked vertically. The 4 columns are the default color and the 3 palette colors (palette.ts). */
-.playmaker-panel__swatches--rows {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-}
-
-.playmaker-panel__swatch {
-  width: 22px;
-  height: 22px;
+.playmaker-toolbar__swatch {
+  flex: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 1px solid var(--_playmaker-ui-divider);
   border-radius: 50%;
   cursor: pointer;
 }
 
-.playmaker-panel__swatch--outline {
+/* A player's swatches are the outlines of the 4 colors (palette.ts), then the fills: the wider gap parts the two sets. */
+.playmaker-toolbar__swatch--outline {
   border-width: 3px;
   background: var(--_playmaker-ui-surface);
 }
 
-.playmaker-panel__swatch[aria-pressed="true"] {
+.playmaker-toolbar__swatch--outline
+  + .playmaker-toolbar__swatch:not(.playmaker-toolbar__swatch--outline) {
+  margin-left: 6px;
+}
+
+.playmaker-toolbar__swatch[aria-pressed="true"] {
   outline: 2px solid var(--_playmaker-ui-accent);
   outline-offset: 2px;
 }

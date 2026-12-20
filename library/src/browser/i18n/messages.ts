@@ -1,5 +1,4 @@
 import {
-  type EditorTool,
   FIELD_ZONE_LABELS,
   type FieldZone,
   type LineInterpolation,
@@ -15,30 +14,32 @@ export const PLAYMAKER_LOCALE_VALUES = ["en", "ja"] as const;
 export type PlaymakerLocale = (typeof PLAYMAKER_LOCALE_VALUES)[number];
 
 /**
- * Every string the toolbar and the property panel show. Sentences whose word order differs
- * between languages are functions, so each dictionary decides the order itself.
+ * Every string the toolbar carries. Its buttons show pictures, so most of these are names read by
+ * assistive technology and shown as tooltips. Sentences whose word order differs between
+ * languages are functions, so each dictionary decides the order itself.
  */
 export interface Messages {
-  /** The line tools are named by `kinds`, after the kind of line they draw. */
-  readonly tool: Readonly<Record<Exclude<EditorTool, LineKind>, string>>;
+  /** Names the palette, the group of buttons that choose what a press on the field does. */
+  readonly tools: string;
+  /** The tool that selects and moves. The other tools are named after what they place. */
+  readonly select: string;
   readonly undo: string;
   readonly redo: string;
   readonly delete: string;
+  /** Finishes the line being drawn at its last placed point. */
+  readonly finishLine: string;
+  /** Drops the line being drawn. */
+  readonly cancelLine: string;
+  /** Names the control that chooses the zone. */
+  readonly zoneLabel: string;
   readonly zone: Readonly<Record<FieldZone, string>>;
+  /** Mirrors the whole play. */
+  readonly flip: string;
   readonly playerLimit: (maxPlayers: number) => string;
   readonly lineLimit: (maxLines: number) => string;
-  readonly selectionHint: string;
-  /** Shown in the panel while a line is drawn, in place of the selection hint. */
-  readonly drawingHint: string;
-  /** Shown in the panel when a line tool is chosen and nothing is selected. */
-  readonly lineToolHint: string;
-  /** Shown under the properties of a selected line. */
-  readonly bendHint: string;
-  /** The panel button that mirrors the whole play, shown when nothing is selected. */
-  readonly flip: string;
-  /** Gestures the toolbar does not show, listed in the panel when nothing is selected. */
-  readonly tips: readonly string[];
+  /** The tool that places a player, and the group of a selected player's controls. */
   readonly player: string;
+  /** The group of a selected line's controls, and of the controls shown while one is drawn. */
   readonly line: string;
   readonly label: string;
   readonly shape: string;
@@ -47,6 +48,7 @@ export interface Messages {
   readonly interpolation: string;
   readonly shapes: Readonly<Record<PlayerShape, string>>;
   readonly fills: Readonly<Record<PlayerFill, string>>;
+  /** The kinds of line, which also name the tools that draw them. */
   readonly kinds: Readonly<Record<LineKind, string>>;
   readonly interpolations: Readonly<Record<LineInterpolation, string>>;
   readonly colors: Readonly<Record<SwatchToken, string>>;
@@ -57,26 +59,18 @@ export interface Messages {
 }
 
 export const en: Messages = {
-  tool: { select: "Select", "add-player": "Add player" },
+  tools: "Tools",
+  select: "Select",
   undo: "Undo",
   redo: "Redo",
   delete: "Delete",
+  finishLine: "Finish the line",
+  cancelLine: "Cancel the line",
+  zoneLabel: "Ball position",
   zone: FIELD_ZONE_LABELS,
+  flip: "Flip left and right",
   playerLimit: (maxPlayers) => `Up to ${maxPlayers} players`,
   lineLimit: (maxLines) => `Up to ${maxLines} lines`,
-  selectionHint: "Select a player or a line to edit its properties",
-  drawingHint:
-    "Click to place a bend. Double-click or press Enter to finish the line, or press Esc to cancel it.",
-  lineToolHint:
-    "Drag from a player to draw a straight line, or click a player and then click to place bends.",
-  bendHint:
-    "Drag a small hollow circle halfway along a segment to add a bend there. Double-click a square bend, or click it and press Delete, to remove it.",
-  flip: "Flip left and right",
-  tips: [
-    "Drag a player to move it with its lines. Hold Option (Alt) to move it alone.",
-    "Type with a player selected, or double-click it, to edit its label.",
-    "Delete removes the selection. Esc cancels the line being drawn or clears the selection.",
-  ],
   player: "Player",
   line: "Line",
   label: "Label",

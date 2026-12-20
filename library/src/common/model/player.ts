@@ -20,7 +20,7 @@ export const DEFAULT_PLAYER_SHAPE: PlayerShape = "circle";
 
 /**
  * Fill of a player marker: outline only (`outline`) or filled with the color (`solid`).
- * Held independently of the shape, it tells offense and defense or roles apart. The panel lists
+ * Held independently of the shape, it tells offense and defense or roles apart. The toolbar lists
  * its swatches in this order.
  */
 export const PLAYER_FILL_VALUES = ["outline", "solid"] as const;

@@ -74,7 +74,7 @@ describe("Adding a player", () => {
     expect(play.editor.getViewState().tool).toBe("add-player");
   });
 
-  it("gives a new player the shape, color, and fill last chosen in the panel", () => {
+  it("gives a new player the shape, color, and fill last chosen in the toolbar", () => {
     const play = openPlay(twoPlayersWithRoute());
     play.click(yd(10, 0));
     play.editor.updateSelectedPlayer({ shape: "square", color: "#d32f2f", fill: "solid" });
@@ -89,7 +89,7 @@ describe("Adding a player", () => {
     });
   });
 
-  it("gives a new player the default color and fill again once the panel resets them", () => {
+  it("gives a new player the default color and fill again once the toolbar resets them", () => {
     const play = openPlay(twoPlayersWithRoute());
     play.click(yd(10, 0));
     play.editor.updateSelectedPlayer({ shape: "square", color: "#d32f2f", fill: "solid" });
@@ -562,7 +562,7 @@ describe("Editing a label", () => {
     expect(play.notified).not.toHaveBeenCalled();
   });
 
-  it("keeps the typed label when a panel button changes the player before the label is committed", () => {
+  it("keeps the typed label when a toolbar button changes the player before the label is committed", () => {
     const play = openWithASelected();
     play.editor.previewLabel("QB");
 

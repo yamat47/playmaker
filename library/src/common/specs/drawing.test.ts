@@ -21,7 +21,7 @@ function openDrawingWithBSelected(): PlayDriver {
   return startDrawingFromA(play);
 }
 
-/** A diagram where player a was labeled QB from the panel, then drawing started from a. */
+/** A diagram where player a was labeled QB from the toolbar, then drawing started from a. */
 function openDrawingAfterLabelingA(): PlayDriver {
   const play = openPlay(twoPlayersWithRoute());
   play.click(yd(10, 0));
@@ -318,6 +318,15 @@ describe("Placing points", () => {
 });
 
 describe("Committing a line", () => {
+  it("has nothing to finish until a point is placed", () => {
+    const play = openDrawingFromA();
+    const before = play.editor.getViewState().canFinishLine;
+
+    play.editor.pointerDown(yd(12, 5));
+
+    expect([before, play.editor.getViewState().canFinishLine]).toEqual([false, true]);
+  });
+
   it("adds a line ending at the last point with the earlier points as waypoints on commit", () => {
     const play = openDrawingFromA();
     play.editor.pointerDown(yd(12, 5));
@@ -344,7 +353,7 @@ describe("Committing a line", () => {
     expect(play.editor.getViewState().selection).toEqual({ kind: "line", id: "line-1" });
   });
 
-  it("gives a new line the curve and color last chosen in the panel", () => {
+  it("gives a new line the curve and color last chosen in the toolbar", () => {
     const play = openPlay(twoPlayersWithRoute());
     play.click(yd(25, 5));
     play.editor.updateSelectedLine({ interpolation: "bezier", color: "#1976d2" });
@@ -360,7 +369,7 @@ describe("Committing a line", () => {
     });
   });
 
-  it("gives a new line no color once the panel resets the color", () => {
+  it("gives a new line no color once the toolbar resets the color", () => {
     const play = openPlay(twoPlayersWithRoute());
     play.click(yd(25, 5));
     play.editor.updateSelectedLine({ interpolation: "bezier", color: "#1976d2" });

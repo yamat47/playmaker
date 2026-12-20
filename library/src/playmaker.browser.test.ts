@@ -10,7 +10,8 @@ import {
 } from "./playmaker.js";
 import { must } from "./test-support/must.js";
 
-// Big enough to leave room for players on the canvas beside the 200px panel and the toolbar.
+// Narrower than the width at which the toolbar fits in one row, so it has two, and tall enough to
+// leave room for players on the canvas under them.
 const CONTAINER_WIDTH = 800;
 const CONTAINER_HEIGHT = 600;
 
@@ -46,28 +47,26 @@ function button(name: string) {
   return page.getByRole("button", { name, exact: true });
 }
 
-/** Clicks SPOT on the canvas with the Add player tool, placing one player. */
+/** Clicks SPOT on the canvas with the Player tool, placing one player. */
 async function addPlayerAtSpot(container: HTMLElement): Promise<void> {
-  await button("Add player").click();
+  await button("Player").click();
   await userEvent.click(canvasIn(container), { position: SPOT });
 }
 
 describe("Placed elements", () => {
-  it("places the canvas, the toolbar, and the panel in the container in edit mode", () => {
+  it("places the canvas and the toolbar in the container in edit mode", () => {
     const { container } = mount();
 
     expect(container.querySelector("canvas")).not.toBeNull();
     expect(container.querySelector(".playmaker-toolbar")).not.toBeNull();
-    expect(container.querySelector(".playmaker-panel")).not.toBeNull();
     expect(container.querySelector(".playmaker-root")).toHaveAttribute("lang", "en");
   });
 
-  it("places only the canvas in view mode, without the toolbar or the panel", () => {
+  it("places only the canvas in view mode, without the toolbar", () => {
     const { container } = mount({ mode: "view" });
 
     expect(container.querySelector("canvas")).not.toBeNull();
     expect(container.querySelector(".playmaker-toolbar")).toBeNull();
-    expect(container.querySelector(".playmaker-panel")).toBeNull();
   });
 
   it("sizes the canvas drawing buffer to the displayed size times the DPR", async () => {
@@ -90,7 +89,7 @@ describe("Placed elements", () => {
 });
 
 describe("Pointer editing", () => {
-  it("adds one player and calls onChange once when the canvas is clicked with Add player", async () => {
+  it("adds one player and calls onChange once when the canvas is clicked with Player", async () => {
     const onChange = vi.fn<(data: PlayData) => void>();
     const { container } = mount({ onChange });
 
@@ -140,7 +139,7 @@ describe("Pointer editing", () => {
 
   it("adds no player on a canvas click after switching to view mode", async () => {
     const { container, playmaker } = mount();
-    await button("Add player").click();
+    await button("Player").click();
 
     playmaker.setMode("view");
     await userEvent.click(canvasIn(container), { position: SPOT });
@@ -196,29 +195,18 @@ describe("Keyboard", () => {
 });
 
 describe("Toolbar", () => {
-  it("undoes the last edit when the Undo button is pressed", async () => {
+  it("switches the field zone when a ball position is chosen, and hands the keys back to the canvas", async () => {
     const { container, playmaker } = mount();
-    await addPlayerAtSpot(container);
 
-    await button("Undo").click();
-
-    expect(playmaker.getPlayData().players).toEqual([]);
-  });
-
-  it("switches the field zone when a zone button is pressed", async () => {
-    const { playmaker } = mount();
-
-    await button("Own red zone").click();
+    await page.getByRole("combobox", { name: "Ball position" }).selectOptions("Own red zone");
 
     expect(playmaker.fieldZone).toBe("own-redzone");
+    expect(document.activeElement).toBe(canvasIn(container));
   });
-});
 
-describe("Property panel", () => {
-  it("mirrors the play when Flip left and right is pressed with nothing selected", async () => {
+  it("mirrors the play when Flip left and right is pressed", async () => {
     const { container, playmaker } = mount();
     await addPlayerAtSpot(container);
-    await userEvent.keyboard("{Escape}");
     const before = must(playmaker.getPlayData().players[0]).position.lateralYard;
 
     await button("Flip left and right").click();
@@ -226,6 +214,33 @@ describe("Property panel", () => {
     expect(must(playmaker.getPlayData().players[0]).position.lateralYard).toBe(53 - before);
   });
 
+  it("finishes the line being drawn as the kind it was drawn in when Finish the line is double-clicked", async () => {
+    const { container, playmaker } = mount();
+    await addPlayerAtSpot(container);
+    const canvas = canvasIn(container);
+    await button("Block").click();
+    await userEvent.click(canvas, { position: SPOT });
+    await userEvent.click(canvas, { position: OTHER_SPOT });
+
+    // The second click lands on what took the button's place, the kinds of the finished line.
+    await userEvent.dblClick(button("Finish the line"));
+
+    expect(playmaker.getPlayData().lines.map((line) => line.kind)).toEqual(["block"]);
+  });
+
+  it("keeps the canvas where it was when a selection brings its controls to the toolbar", async () => {
+    const { container } = mount();
+    const canvas = canvasIn(container);
+    const before = canvas.getBoundingClientRect().toJSON();
+
+    await addPlayerAtSpot(container);
+
+    await expect.element(page.getByRole("textbox", { name: "Label" })).toBeVisible();
+    expect(canvas.getBoundingClientRect().toJSON()).toEqual(before);
+  });
+});
+
+describe("Controls of the selection", () => {
   it("takes the typed label right after a player is placed, and Enter applies it", async () => {
     const { container, playmaker } = mount();
     await addPlayerAtSpot(container);
@@ -246,7 +261,7 @@ describe("Property panel", () => {
     expect(playmaker.getPlayData().players[0]).toMatchObject({ label: "QB", shape: "square" });
   });
 
-  it("keeps focus on the next input when the label is committed with Tab", async () => {
+  it("keeps focus on the next control when the label is committed with Tab", async () => {
     const { container } = mount();
     await addPlayerAtSpot(container);
 
@@ -254,15 +269,6 @@ describe("Property panel", () => {
     await userEvent.tab();
 
     expect(document.activeElement).toBe(button("Circle").element());
-  });
-
-  it("gives the selected player the theme color and fill when a swatch is pressed", async () => {
-    const { container, playmaker } = mount();
-    await addPlayerAtSpot(container);
-
-    await page.getByRole("button", { name: "Red solid" }).click();
-
-    expect(playmaker.getPlayData().players[0]).toMatchObject({ color: "#d32f2f", fill: "solid" });
   });
 
   it("sets the swatch color set on an ancestor after refresh", async () => {
@@ -282,7 +288,7 @@ describe("Locale", () => {
     const { container } = mount({ locale: "ja" });
 
     expect(container.querySelector(".playmaker-root")).toHaveAttribute("lang", "ja");
-    expect(button("選手を追加").element()).toBeInTheDocument();
+    expect(button("選手").element()).toBeInTheDocument();
   });
 });
 

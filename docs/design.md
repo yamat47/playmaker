@@ -190,11 +190,12 @@ The shapes of lines and players are decided in common, and browser only draws th
 
 ### Theme
 
-Colors and the UI font can be overridden with the CSS variables `--playmaker-<part>-<component>`.
+Colors, the UI font, and the shape of the toolbar can be overridden with the CSS variables `--playmaker-<part>-<component>`.
 
 - The default colors are chosen from the Material Design palette. The field is drawn as white grass with only shades of gray, so that the player and line colors are the focus of the diagram. The selection color is an orange that is not in the palette, so it is not confused with line colors
 - The default values of the colors drawn on the Canvas are written in only one place, `THEME_TOKENS` in `browser/theme/tokens.ts`. The variables are read with `getComputedStyle` before drawing, and a value that is empty or cannot be read as a color falls back to the default. Read values are normalized by `normalizeCssColor` so that they can be compared with the toolbar's swatches
 - The toolbar's colors are decided by CSS alone, so their defaults are written once in the internal variables (`--_playmaker-ui-*`) of `styles.css`
+- The toolbar's shape is the host's to match with its own controls: the divider (its outline, and the lines between its groups and between the buttons of a segment), the radius of a control, and the shadow are public variables too. Every radius in the toolbar is derived from the one variable, so a host that sets `0px` gets a square toolbar and no control keeps a rounded corner. The color swatches stay round, because they stand for the players' rings, and their rim keeps its own light color, since it is there to show a light swatch and is not one of the toolbar's lines. The root clips what it holds, so of a host's shadow only the part under the toolbar shows
 - The public variables are not declared on `.playmaker-root`. Declaring them there would cancel the values the consumer sets on an ancestor element
 - The browser does not notify when a CSS variable changes, so the consumer calls `refresh()` to read them again
 

@@ -3,8 +3,9 @@
  * the host overrides on an ancestor element. Defaults are written once on the internal --_playmaker-ui-* variables, and each rule reads those.
  * Defaults for the colors drawn on the canvas are in browser/theme/tokens.ts.
  * The default look follows Material Design. The toolbar is paper (raised with a shadow), its buttons are pictures
- * without a frame, and the pressed state is a filled button. Dim text and divider colors are derived from the
+ * without a frame, and the pressed state is a filled button. Dim text and the divider color are derived from the
  * public variables with color-mix, so they follow when the host switches the text and surface colors to a dark scheme.
+ * A host whose own controls are flat or square says so with the divider, radius, and shadow variables.
  */
 .playmaker-root {
   --_playmaker-ui-font: var(--playmaker-ui-font, Roboto, system-ui, sans-serif);
@@ -16,13 +17,20 @@
   );
   --_playmaker-ui-accent: var(--playmaker-ui-accent, #1976d2);
   --_playmaker-ui-accent-text: var(--playmaker-ui-accent-text, #ffffff);
-  /* Material elevation 1. */
-  --_playmaker-ui-shadow:
-    0 2px 1px -1px rgba(0, 0, 0, 0.2), 0 1px 1px 0 rgba(0, 0, 0, 0.14),
-    0 1px 3px 0 rgba(0, 0, 0, 0.12);
+  /* Material elevation 1, unless the host gives another shadow or none. */
+  --_playmaker-ui-shadow: var(
+    --playmaker-ui-shadow,
+    0 2px 1px -1px rgba(0, 0, 0, 0.2),
+    0 1px 1px 0 rgba(0, 0, 0, 0.14),
+    0 1px 3px 0 rgba(0, 0, 0, 0.12)
+  );
+  /* The corner of a control. The toolbar's own corner is 1.5 times as round, and 0px squares both. */
+  --_playmaker-ui-radius: var(--playmaker-ui-radius, 4px);
   --_playmaker-ui-text-dim: color-mix(in srgb, var(--_playmaker-ui-text) 60%, transparent);
   --_playmaker-ui-text-disabled: color-mix(in srgb, var(--_playmaker-ui-text) 30%, transparent);
-  --_playmaker-ui-divider: color-mix(in srgb, var(--_playmaker-ui-text) 12%, transparent);
+  --_playmaker-ui-hairline: color-mix(in srgb, var(--_playmaker-ui-text) 12%, transparent);
+  /* The toolbar's thin lines: its outline, and the lines between its groups and between the buttons of a segment. */
+  --_playmaker-ui-divider: var(--playmaker-ui-divider, var(--_playmaker-ui-hairline));
   --_playmaker-ui-hover: color-mix(in srgb, var(--_playmaker-ui-text) 8%, transparent);
   /* One control of the toolbar: a button is a square of this size, and a row of controls is this tall. */
   --_playmaker-ui-control: 32px;
@@ -87,7 +95,7 @@
   gap: 8px;
   padding: 6px 8px;
   border: 1px solid var(--_playmaker-ui-divider);
-  border-radius: 6px;
+  border-radius: calc(var(--_playmaker-ui-radius) * 1.5);
   background: var(--_playmaker-ui-surface);
   color: var(--_playmaker-ui-text);
   box-shadow: var(--_playmaker-ui-shadow);
@@ -149,7 +157,7 @@
   height: var(--_playmaker-ui-control);
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--_playmaker-ui-radius);
   background: transparent;
   color: var(--_playmaker-ui-text);
   cursor: pointer;
@@ -182,21 +190,25 @@
   flex: none;
   display: flex;
   border: 1px solid var(--_playmaker-ui-border);
-  border-radius: 4px;
+  border-radius: var(--_playmaker-ui-radius);
 }
 
-/* The frame takes 1px on every side, and the buttons inside give it up, so the group is as tall as a single button. */
+/*
+ * The frame takes 1px on every side, and the buttons inside give it up, so the group is as tall as a single button.
+ * The two at the ends follow the frame's corner from inside it, 1px tighter. A calc() that comes out below zero is
+ * clamped to zero, so a square frame holds square buttons.
+ */
 .playmaker-toolbar__segment .playmaker-toolbar__button {
   height: calc(var(--_playmaker-ui-control) - 2px);
   border-radius: 0;
 }
 
 .playmaker-toolbar__segment .playmaker-toolbar__button:first-child {
-  border-radius: 3px 0 0 3px;
+  border-radius: calc(var(--_playmaker-ui-radius) - 1px) 0 0 calc(var(--_playmaker-ui-radius) - 1px);
 }
 
 .playmaker-toolbar__segment .playmaker-toolbar__button:last-child {
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 calc(var(--_playmaker-ui-radius) - 1px) calc(var(--_playmaker-ui-radius) - 1px) 0;
 }
 
 .playmaker-toolbar__segment .playmaker-toolbar__button + .playmaker-toolbar__button {
@@ -225,7 +237,7 @@
   padding: 0 30px 0 10px;
   font: inherit;
   border: 1px solid var(--_playmaker-ui-border);
-  border-radius: 4px;
+  border-radius: var(--_playmaker-ui-radius);
   background: var(--_playmaker-ui-surface);
   color: var(--_playmaker-ui-text);
   cursor: pointer;
@@ -246,7 +258,7 @@
   padding: 0 8px;
   font: inherit;
   border: 1px solid var(--_playmaker-ui-border);
-  border-radius: 4px;
+  border-radius: var(--_playmaker-ui-radius);
   background: var(--_playmaker-ui-surface);
   color: var(--_playmaker-ui-text);
 }
@@ -278,7 +290,8 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 1px solid var(--_playmaker-ui-divider);
+  /* The rim keeps a light swatch visible on the toolbar. It is not one of the toolbar's lines, so it does not follow the host's divider. */
+  border: 1px solid var(--_playmaker-ui-hairline);
   border-radius: 50%;
   cursor: pointer;
 }

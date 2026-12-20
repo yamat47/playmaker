@@ -171,7 +171,7 @@ Dependencies are kept to a range that fits naturally in the bundle of the commer
 
 ### 6.5 Style customization through CSS variables
 
-The colors of the field, players, lines, and selection, and the colors and fonts of the toolbar, are provided as CSS variables (`--playmaker-*`).
+The colors of the field, players, lines, and selection, and the colors, font, and shape (outline, corner radius, shadow) of the toolbar, are provided as CSS variables (`--playmaker-*`).
 The commercial software overrides the CSS variables on the element where Playmaker is placed or on one of its ancestors to match its design system.
 The fonts for yard numbers and player labels are fixed to the bundled ones and cannot be overridden.
 

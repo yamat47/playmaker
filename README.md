@@ -154,7 +154,7 @@ Horizontally, the range runs from the sideline to `FIELD_WIDTH_YARDS` (53). Vert
 
 ### Style customization
 
-The colors and the UI font can be overridden with the CSS custom properties `--playmaker-*`.
+The colors, the UI font, and the shape of the toolbar can be overridden with the CSS custom properties `--playmaker-*`.
 Set them on the element that holds Playmaker or on one of its ancestors.
 The fonts for yard numbers and player labels are fixed to the bundled ones and cannot be overridden.
 When you change the variables after construction, call `refresh()` to apply them to the diagram and the toolbar.
@@ -181,6 +181,7 @@ Variables take the form `--playmaker-<part>-<component>`. The following are avai
 - The 3 colors the toolbar offers for players and lines besides the default color: `swatch-2` through `swatch-4`
 - Selection: `selection`, and `selection-outline` for the outline of the handles
 - Toolbar: `ui-font`, `ui-surface`, `ui-border`, `ui-text`, `ui-accent`, and `ui-accent-text` for the pictures of pressed buttons
+- The toolbar's shape, for a host whose own controls are flat or square: `ui-divider` for its thin lines (its outline, and the lines between its groups and between the buttons of a segment), `ui-radius` for the corner of a control (a length in px or rem; the toolbar's own corner is 1.5 times as round, and `0px` squares both), and `ui-shadow` for the shadow it is raised with (a `box-shadow` value, or `none`; the root clips it at the top and at the sides, so only what falls below the toolbar shows)
 
 ## Supported environments
 

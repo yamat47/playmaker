@@ -81,8 +81,3 @@ for (const k in input) target[k] = input[k];
 ### Recommendations
 1. ...
 ```
-
-## How to use the tools
-- `grep`: search for dangerous patterns (`innerHTML`, `insertAdjacentHTML`, `eval`, `new Function`, `document.write`, `__proto__`, `for (const .* in `)
-- `read`: check the PlayData restore, migration, and DOM reflection paths
-- `glob`: list `library/src/browser/ui/**` and `library/src/common/model/**`

@@ -1,11 +1,6 @@
 /** Edits invoked by keyboard input. */
 export type KeyAction =
-  | "step-back"
-  | "commit-line"
-  | "delete-selection"
-  | "type-label"
-  | "undo"
-  | "redo";
+  "step-back" | "commit-line" | "delete-selection" | "type-label" | "undo" | "redo";
 
 /** The values of a KeyboardEvent that are read to resolve the binding. */
 export interface KeyStroke {

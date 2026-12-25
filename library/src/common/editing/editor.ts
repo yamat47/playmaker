@@ -97,12 +97,7 @@ export type EditorHover = EditorSelection;
  * grab something, select a line, place or start something, or nothing at all.
  */
 export type EditorCursor =
-  | "default"
-  | "pointer"
-  | "grab"
-  | "grabbing"
-  | "crosshair"
-  | "not-allowed";
+  "default" | "pointer" | "grab" | "grabbing" | "crosshair" | "not-allowed";
 
 /** The overlay is computed from the same in-progress state as the scene. */
 export interface EditorFrame {

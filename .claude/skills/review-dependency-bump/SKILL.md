@@ -1,12 +1,12 @@
 ---
-description: Review one automated dependency-update pull request (Dependabot, Renovate) or a manual version bump, locally, and print a fixed-heading Markdown report. Works out what actually changed (declared and effective versions, transitive updates, runtime and peer requirements), finds the authoritative changelog for the exact version range, maps the changes to where this codebase uses the package, reads the CI and advisory signals, and ends with a verdict (merge, merge after a named check, hold, insufficient signal). Posts nothing. Use when the user asks to review, check, or triage a Dependabot or Renovate PR, a gem or npm bump, a GitHub Actions version bump, a Docker base image or Terraform provider update.
+description: Review one automated dependency-update pull request (Dependabot, Renovate) or a manual version bump, locally, and print a fixed-heading Markdown report that ends in a verdict (merge, merge after a named check, hold, insufficient signal). Posts nothing. Use when the user asks to review, check, or triage a Dependabot or Renovate PR, a gem or npm bump, a GitHub Actions version bump, a Docker base image or Terraform provider update.
 license: MIT
 metadata:
     github-path: skills/review-dependency-bump
-    github-ref: refs/tags/v1.16.0
+    github-ref: refs/tags/v1.17.0
     github-repo: https://github.com/yamat47/github-toolkit
     github-repo-id: "1367099489"
-    github-tree-sha: 9ee3926a0ca67921877d5cd90694c441d22b437d
+    github-tree-sha: 0da00fb650b1e94661e1fbdbe60177e668df1607
 name: review-dependency-bump
 ---
 # Review a dependency bump
@@ -99,9 +99,9 @@ Four verdicts, each meaning one thing:
 - `Merge`: every relevant upstream change in the range was read, none is reached by this codebase or the reached ones are covered by a check that ran green, and no signal is red.
 - `Merge after <named check>`: nothing found speaks against the update, and one thing has to happen first, which the report names: a lint run with the new version, a companion bump, a configuration change, a migration step, a verification that needs the code to run (the tests that cover a reached change, the running application, a comparison of built output), or a date.
 - `Hold`: something found speaks against merging the pull request as it stands. A breaking change is reached and the pull request does not answer it, a requirement is not met, a signal is red (a failure caused by the bump, a new publisher, a mismatched source, a lockfile change that moves a package backwards), or the repository's own instructions leave this update to a person.
+- `Insufficient signal`: the changelog for the range could not be found, or nothing that ran exercises the package, so the review cannot say; the report names what would supply the signal.
 
 The reviewer may be unable to run anything (a scheduled review with a read-only token). What such a review could not verify is a `Merge after` that names the verification, not a `Hold`: whoever acts on the report can tell work that is left from a reason not to merge.
-- `Insufficient signal`: the changelog for the range could not be found, or nothing that ran exercises the package, so the review cannot say; the report names what would supply the signal.
 
 Default policy, which the repository's own instructions override:
 

@@ -3,6 +3,13 @@
 allowBuilds:
   esbuild: true
 
+# api-extractor and node-core-library, which vite-plugin-dts builds the type declarations with, ask
+# for semver ~7.7.4 in their newest releases too, and GHSA-rfgr-cjwv-66j6 is fixed for 7.x in 7.8.6.
+# Remove these when both accept 7.8.6 or later.
+overrides:
+  '@microsoft/api-extractor>semver': ^7.8.6
+  '@rushstack/node-core-library>semver': ^7.8.6
+
 # No version younger than 7 days (in minutes) is resolved, transitive ones included, the same
 # wait as Dependabot's cooldown. Strict, because the default falls back to the young version
 # and writes it into minimumReleaseAgeExclude on its own.

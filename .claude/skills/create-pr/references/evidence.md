@@ -26,11 +26,13 @@ Write the body with the pictures as ordinary Markdown images, each with its capt
 Keep the screenshots beside the body file, named for what they show, and pass each one with `--attach`; a reference in the body to an attached file is rewritten to the uploaded asset, and an attached file the body does not mention is appended at the end:
 
 ```bash
-gh pr create --draft --base main --head "<BRANCH>" --title "<title>" --body-file .tmp/pr/body.md --attach .tmp/pr/weight-month.png --attach .tmp/pr/weight-week.png
+gh pr create --draft --base <base> --head "<BRANCH>" --title "<title>" --body-file .tmp/pr/body.md --attach .tmp/pr/weight-month.png --attach .tmp/pr/weight-week.png
 ```
 
 For an existing pull request, `gh pr edit <number>` takes the same flags. Alt text can also follow the path after `#` (`--attach './weight-month.png#The Weight tab in the last month'`) when the body does not reference the file; a Markdown reference in the body keeps the alt text written there. A video renders as a player and has no alt text.
 
 A `gh` without `--attach` is older than 2.99.0. Do not upgrade it: that is an install on the host, which a repository's instructions may forbid, and this skill asks for no confirmation. Open the pull request without the pictures, say in the body what was looked at in words, and tell the user the `gh` version so they can upgrade it themselves.
+
+`--attach` has no REST counterpart, so a session that creates the pull request with `gh api` does the same: it describes in the body what was looked at, and gives the user the screenshots in its report.
 
 Each caption says what the reviewer is looking at and what to notice, in one sentence; the pictures are the evidence the "what was verified" sentence of the body points at, not decoration.

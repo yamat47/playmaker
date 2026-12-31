@@ -185,6 +185,11 @@
   cursor: not-allowed;
 }
 
+/* The dim picture of a disabled button cannot be read on the accent, so the primary button gives its fill up until it can be pressed. */
+.playmaker-toolbar__button.playmaker-toolbar__button--primary[aria-disabled="true"] {
+  background: var(--_playmaker-ui-hairline);
+}
+
 /* Buttons of which one is pressed (the tools, a shape, a kind) share one frame, so they read as one choice. */
 .playmaker-toolbar__segment {
   flex: none;

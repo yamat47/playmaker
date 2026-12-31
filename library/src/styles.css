@@ -32,6 +32,12 @@
   /* The toolbar's thin lines: its outline, and the lines between its groups and between the buttons of a segment. */
   --_playmaker-ui-divider: var(--playmaker-ui-divider, var(--_playmaker-ui-hairline));
   --_playmaker-ui-hover: color-mix(in srgb, var(--_playmaker-ui-text) 8%, transparent);
+  /* What the selection's part of the toolbar is laid on. Mixed with the surface, not with transparent, so it is one flat color where the part and its rim overlap. */
+  --_playmaker-ui-selection: color-mix(
+    in srgb,
+    var(--_playmaker-ui-accent) 10%,
+    var(--_playmaker-ui-surface)
+  );
   /* One control of the toolbar: a button is a square of this size, and a row of controls is this tall. */
   --_playmaker-ui-control: 32px;
 
@@ -110,14 +116,25 @@
   height: var(--_playmaker-ui-control);
 }
 
+/*
+ * The selection's part is laid on a tint that sets it apart from the tools: those add something new, and this part
+ * changes what is already there, with some of the same pictures. The tint reaches 4px past the part on every side as a
+ * shadow, which takes no room, so the part is no taller than a control and the toolbar keeps its height. The margin
+ * keeps the tint clear of the part before it, and puts its left edge where the row begins when the part has a row of
+ * its own.
+ */
 .playmaker-toolbar__selection {
   gap: 10px;
-  padding-left: 12px;
-  border-left: 1px solid var(--_playmaker-ui-divider);
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: var(--_playmaker-ui-radius);
+  background: var(--_playmaker-ui-selection);
+  box-shadow: 0 0 0 4px var(--_playmaker-ui-selection);
 }
 
 .playmaker-toolbar__selection:empty {
-  border-left-color: transparent;
+  background: none;
+  box-shadow: none;
 }
 
 /*
@@ -130,11 +147,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
-  }
-
-  .playmaker-toolbar__selection {
-    padding-left: 0;
-    border-left: 0;
   }
 }
 
@@ -199,6 +211,8 @@
   display: flex;
   border: 1px solid var(--_playmaker-ui-border);
   border-radius: var(--_playmaker-ui-radius);
+  /* A segment in the selection's part would otherwise show the tint through the buttons that are not pressed. */
+  background: var(--_playmaker-ui-surface);
 }
 
 /*

@@ -52,11 +52,11 @@ function createDisableableButton(
 }
 
 /**
- * The one bar above the diagram, in three parts. First the palette of what a press on the field
- * places, with Undo and Redo. Then what acts on the whole play: the ball position and the flip.
- * Last what belongs to the selected player or line, which SelectionControls fills in and empties
- * as the selection changes. Where the three do not fit in one row, the stylesheet shows the
- * selection's part in the place of the play's while it holds something.
+ * The one bar above the diagram, in three parts. At the left the palette of what a press on the
+ * field places, with Undo and Redo. At the right what is acted on: the whole play (the ball
+ * position and the flip), or the selected player or line, whose part SelectionControls fills in
+ * and empties as the selection changes. In one row the stylesheet shows the selection's part in
+ * the place of the play's while it holds something.
  */
 export class Toolbar extends Disposable {
   readonly element: HTMLElement;
@@ -88,15 +88,13 @@ export class Toolbar extends Disposable {
     this.play = this.addPart("playmaker-toolbar__play");
 
     this.addPalette(controller);
-    this.addSeparator(this.controls);
+    this.addSeparator();
     this.undoButton = this.addHistoryButton("undo", messages.undo, shortcuts, () =>
       controller.undo(),
     );
     this.redoButton = this.addHistoryButton("redo", messages.redo, shortcuts, () =>
       controller.redo(),
     );
-    // The line before the play's part belongs to it, and goes when the part gives up its place.
-    this.addSeparator(this.play);
     this.zoneSelect = this.addZoneSelect(controller, focusFallback);
     this.play.appendChild(createIconButton("flip", messages.flip, () => controller.flip()));
 
@@ -194,11 +192,11 @@ export class Toolbar extends Disposable {
     return select;
   }
 
-  private addSeparator(part: HTMLElement): void {
+  private addSeparator(): void {
     const sep = document.createElement("span");
     sep.className = "playmaker-toolbar__sep";
     sep.setAttribute("aria-hidden", "true");
-    part.appendChild(sep);
+    this.controls.appendChild(sep);
   }
 
   /** Why a tool cannot be pressed when a count limit is reached. */

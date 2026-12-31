@@ -10,9 +10,9 @@ import {
 } from "./playmaker.js";
 import { must } from "./test-support/must.js";
 
-// A width at which the toolbar's three parts do not fit in one row, so the selection's part takes
-// the place of the ball position and the flip while it holds something. Tall enough to leave room
-// for players on the canvas under the toolbar.
+// Wide enough for the toolbar to have one row, where the selection's part takes the place of the
+// ball position and the flip while it holds something. Tall enough to leave room for players on
+// the canvas under the toolbar.
 const CONTAINER_WIDTH = 800;
 const CONTAINER_HEIGHT = 600;
 

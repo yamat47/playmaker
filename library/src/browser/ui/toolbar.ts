@@ -52,14 +52,16 @@ function createDisableableButton(
 }
 
 /**
- * The one bar above the diagram. On the left is what is always there: the palette of what a press
- * on the field places, Undo and Redo, and what acts on the whole play (the ball position and the
- * flip). After it comes what belongs to the selected player or line, which SelectionControls
- * fills in and empties as the selection changes.
+ * The one bar above the diagram, in three parts. First the palette of what a press on the field
+ * places, with Undo and Redo. Then what acts on the whole play: the ball position and the flip.
+ * Last what belongs to the selected player or line, which SelectionControls fills in and empties
+ * as the selection changes. Where the three do not fit in one row, the stylesheet shows the
+ * selection's part in the place of the play's while it holds something.
  */
 export class Toolbar extends Disposable {
   readonly element: HTMLElement;
   private readonly controls: HTMLElement;
+  private readonly play: HTMLElement;
   private readonly toolButtons = new Map<EditorTool, HTMLButtonElement>();
   private readonly zoneSelect: HTMLSelectElement;
   private readonly undoButton: HTMLButtonElement;
@@ -82,21 +84,21 @@ export class Toolbar extends Disposable {
     const shortcuts = resolveShortcutKeys();
     this.element = document.createElement("div");
     this.element.className = "playmaker-toolbar";
-    this.controls = document.createElement("div");
-    this.controls.className = "playmaker-toolbar__controls";
-    this.element.appendChild(this.controls);
+    this.controls = this.addPart("playmaker-toolbar__controls");
+    this.play = this.addPart("playmaker-toolbar__play");
 
     this.addPalette(controller);
-    this.addSeparator();
+    this.addSeparator(this.controls);
     this.undoButton = this.addHistoryButton("undo", messages.undo, shortcuts, () =>
       controller.undo(),
     );
     this.redoButton = this.addHistoryButton("redo", messages.redo, shortcuts, () =>
       controller.redo(),
     );
-    this.addSeparator();
+    // The line before the play's part belongs to it, and goes when the part gives up its place.
+    this.addSeparator(this.play);
     this.zoneSelect = this.addZoneSelect(controller, focusFallback);
-    this.controls.appendChild(createIconButton("flip", messages.flip, () => controller.flip()));
+    this.play.appendChild(createIconButton("flip", messages.flip, () => controller.flip()));
 
     parent.appendChild(this.element);
     this._register(toDisposable(() => this.element.remove()));
@@ -110,6 +112,13 @@ export class Toolbar extends Disposable {
   /** Re-reads the swatch colors from the theme variables. */
   refresh(): void {
     this.selection.refresh();
+  }
+
+  private addPart(className: string): HTMLElement {
+    const part = document.createElement("div");
+    part.className = className;
+    this.element.appendChild(part);
+    return part;
   }
 
   // The tools as one row of joined buttons: exactly one is pressed, and a tool that places
@@ -181,15 +190,15 @@ export class Toolbar extends Disposable {
       }
     });
     wrapper.append(select, createIcon("chevron"));
-    this.controls.appendChild(wrapper);
+    this.play.appendChild(wrapper);
     return select;
   }
 
-  private addSeparator(): void {
+  private addSeparator(part: HTMLElement): void {
     const sep = document.createElement("span");
     sep.className = "playmaker-toolbar__sep";
     sep.setAttribute("aria-hidden", "true");
-    this.controls.appendChild(sep);
+    part.appendChild(sep);
   }
 
   /** Why a tool cannot be pressed when a count limit is reached. */

@@ -90,9 +90,9 @@
 }
 
 /*
- * One row: the controls that are always there, then those of the selection. Both parts keep the height of one control
- * whatever they hold, the selection's part also when it is empty, so the toolbar is as tall with something selected
- * as with nothing, and the field under it never moves.
+ * One row of three parts: the tools with Undo and Redo, what acts on the whole play, and what belongs to the
+ * selection. Each part keeps the height of one control whatever it holds, the selection's part also when it is empty,
+ * so the toolbar is as tall with something selected as with nothing, and the field under it never moves.
  */
 .playmaker-toolbar {
   grid-area: toolbar;
@@ -108,6 +108,7 @@
 }
 
 .playmaker-toolbar__controls,
+.playmaker-toolbar__play,
 .playmaker-toolbar__selection {
   flex: none;
   display: flex;
@@ -138,15 +139,35 @@
 }
 
 /*
- * Below this width the two parts do not fit side by side with a player selected, which is the widest the selection's
- * part gets. The toolbar then has two rows at all times, not only while something is selected: a second row that came
- * and went with the selection would move the field under the pointer.
+ * Below 920px the three parts do not fit side by side with a player selected, which is the widest the selection's
+ * part gets. The selection's part then takes the place of the play's while it holds something: the ball position and
+ * the flip are set for the play as a whole, and are back once nothing is selected. A second row that came and went
+ * with the selection would move the field under the pointer.
  */
-@container playmaker (width < 920px) {
+@container playmaker (704px <= width < 920px) {
+  .playmaker-toolbar:has(> .playmaker-toolbar__selection:not(:empty)) > .playmaker-toolbar__play {
+    display: none;
+  }
+}
+
+/*
+ * Below 704px a selected player's part does not fit beside the tools either. The toolbar then has two rows at all
+ * times, with the selection's part in the second.
+ */
+@container playmaker (width < 704px) {
   .playmaker-toolbar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 8px;
+  }
+
+  .playmaker-toolbar__play {
+    justify-self: start;
+  }
+
+  .playmaker-toolbar__selection {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 }
 
@@ -275,7 +296,7 @@
 .playmaker-toolbar__input {
   flex: none;
   box-sizing: border-box;
-  width: 84px;
+  width: 72px;
   height: 28px;
   padding: 0 8px;
   font: inherit;

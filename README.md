@@ -144,9 +144,10 @@ Horizontally, the range runs from the sideline to `FIELD_WIDTH_YARDS` (53). Vert
   Type with a player selected, or double-click it, to edit its label.
   The toolbar sits above the diagram and does not overlap it. It holds the tools, Undo and Redo, the ball position,
   and the flip, followed by the properties of the selected player or line, which are laid on a tint to set them apart from the tools. Its buttons show pictures, with their names as tooltips.
-  Its height does not change with the selection: 46px, or 84px in two rows when the container is narrower than 920px.
+  Its height does not change with the selection: 46px, or 84px in two rows when the container is narrower than 704px.
+  Between 704px and 920px the properties take the place of the ball position and the flip while something is selected.
   In `edit` mode the container needs a width of its own (a block, a grid cell, a flex item that grows): the editor does not give it one,
-  and a container that takes its width from its content collapses. Below about 450px the toolbar's first row is cut off
+  and a container that takes its width from its content collapses. Below about 460px the toolbar's first row is cut off
   The diagram is drawn at a size that fits the container area left under the toolbar and the 12px below it
 - `view`: read-only. No editing UI is shown
 - Switching with `setMode` only attaches or detaches the editing UI and input. The diagram and the Undo history remain

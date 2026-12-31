@@ -32,6 +32,12 @@
   /* The toolbar's thin lines: its outline, and the lines between its groups and between the buttons of a segment. */
   --_playmaker-ui-divider: var(--playmaker-ui-divider, var(--_playmaker-ui-hairline));
   --_playmaker-ui-hover: color-mix(in srgb, var(--_playmaker-ui-text) 8%, transparent);
+  /* What the selection's part of the toolbar is laid on. Mixed with the surface, not with transparent, so it is one flat color where the part and its rim overlap. */
+  --_playmaker-ui-selection: color-mix(
+    in srgb,
+    var(--_playmaker-ui-accent) 10%,
+    var(--_playmaker-ui-surface)
+  );
   /* One control of the toolbar: a button is a square of this size, and a row of controls is this tall. */
   --_playmaker-ui-control: 32px;
 
@@ -84,9 +90,9 @@
 }
 
 /*
- * One row: the controls that are always there, then those of the selection. Both parts keep the height of one control
- * whatever they hold, the selection's part also when it is empty, so the toolbar is as tall with something selected
- * as with nothing, and the field under it never moves.
+ * One row, split left and right. At the left are the tools with Undo and Redo, which add to the diagram and take
+ * back. At the right is what is acted on: the play as a whole, or what is selected. Each part keeps the height of one
+ * control, so the toolbar is as tall with something selected as with nothing, and the field under it never moves.
  */
 .playmaker-toolbar {
   grid-area: toolbar;
@@ -102,6 +108,7 @@
 }
 
 .playmaker-toolbar__controls,
+.playmaker-toolbar__play,
 .playmaker-toolbar__selection {
   flex: none;
   display: flex;
@@ -110,31 +117,64 @@
   height: var(--_playmaker-ui-control);
 }
 
-.playmaker-toolbar__selection {
-  gap: 10px;
-  padding-left: 12px;
-  border-left: 1px solid var(--_playmaker-ui-divider);
-}
-
-.playmaker-toolbar__selection:empty {
-  border-left-color: transparent;
+.playmaker-toolbar__play {
+  margin-left: auto;
 }
 
 /*
- * Below this width the two parts do not fit side by side with a player selected, which is the widest the selection's
- * part gets. The toolbar then has two rows at all times, not only while something is selected: a second row that came
- * and went with the selection would move the field under the pointer.
+ * The selection's part is laid on a tint that sets it apart from the tools: those add something new, and this part
+ * changes what is already there, with some of the same pictures. The tint reaches 4px past the part on every side as a
+ * shadow, which takes no room, so the part is no taller than a control and the toolbar keeps its height. The right
+ * margin puts the tint's edge, not the part's, where the row ends.
  */
-@container playmaker (width < 920px) {
+.playmaker-toolbar__selection {
+  gap: 10px;
+  margin-left: auto;
+  margin-right: 4px;
+  padding: 0 6px;
+  border-radius: var(--_playmaker-ui-radius);
+  background: var(--_playmaker-ui-selection);
+  box-shadow: 0 0 0 4px var(--_playmaker-ui-selection);
+}
+
+.playmaker-toolbar__selection:empty {
+  background: none;
+  box-shadow: none;
+}
+
+/*
+ * In one row the right end holds one of the two parts: the selection's while it holds something, the play's
+ * otherwise. Side by side they do not fit under 920px with a player selected, and a host that shows a list or notes
+ * beside the diagram keeps the editor under that on most screens. The ball position and the flip are set for the
+ * play as a whole, and are back once nothing is selected. The empty part is taken out, or it would share the free
+ * space with the play's part and leave that in the middle of the row.
+ */
+@container playmaker (width >= 704px) {
+  .playmaker-toolbar:has(> .playmaker-toolbar__selection:not(:empty)) > .playmaker-toolbar__play,
+  .playmaker-toolbar__selection:empty {
+    display: none;
+  }
+}
+
+/*
+ * Below 704px a selected player's part does not fit beside the tools. The toolbar then has two rows at all times,
+ * with the selection's part in the second: a row that came and went with the selection would move the field under
+ * the pointer.
+ */
+@container playmaker (width < 704px) {
   .playmaker-toolbar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 8px;
+  }
+
+  .playmaker-toolbar__play {
+    justify-self: end;
   }
 
   .playmaker-toolbar__selection {
-    padding-left: 0;
-    border-left: 0;
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 }
 
@@ -161,7 +201,10 @@
   background: transparent;
   color: var(--_playmaker-ui-text);
   cursor: pointer;
-  transition: background-color 0.15s;
+  /* The picture turns with the background: a pressed button's light picture on a background still on its way is unreadable. */
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 
 /*
@@ -185,12 +228,19 @@
   cursor: not-allowed;
 }
 
+/* The dim picture of a disabled button cannot be read on the accent, so the primary button gives its fill up until it can be pressed. */
+.playmaker-toolbar__button.playmaker-toolbar__button--primary[aria-disabled="true"] {
+  background: var(--_playmaker-ui-hairline);
+}
+
 /* Buttons of which one is pressed (the tools, a shape, a kind) share one frame, so they read as one choice. */
 .playmaker-toolbar__segment {
   flex: none;
   display: flex;
   border: 1px solid var(--_playmaker-ui-border);
   border-radius: var(--_playmaker-ui-radius);
+  /* A segment in the selection's part would otherwise show the tint through the buttons that are not pressed. */
+  background: var(--_playmaker-ui-surface);
 }
 
 /*
@@ -253,7 +303,7 @@
 .playmaker-toolbar__input {
   flex: none;
   box-sizing: border-box;
-  width: 84px;
+  width: 72px;
   height: 28px;
   padding: 0 8px;
   font: inherit;

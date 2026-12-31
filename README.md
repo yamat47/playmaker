@@ -142,9 +142,11 @@ Horizontally, the range runs from the sideline to `FIELD_WIDTH_YARDS` (53). Vert
   On a selected line, drag the small hollow circle halfway along a segment to add a bend there,
   and double-click a bend to remove it.
   Type with a player selected, or double-click it, to edit its label.
-  The toolbar sits above the diagram and does not overlap it. It holds the tools, Undo and Redo, the ball position,
-  and the flip, followed by the properties of the selected player or line. Its buttons show pictures, with their names as tooltips.
-  Its height does not change with the selection: 46px, or 84px in two rows when the container is narrower than 920px.
+  The toolbar sits above the diagram and does not overlap it. At its left it holds the tools with Undo and Redo,
+  and at its right the ball position and the flip. While a player or a line is selected, its properties take their place,
+  laid on a tint to set them apart from the tools. Its buttons show pictures, with their names as tooltips.
+  Its height does not change with the selection: 46px, or 84px when the container is narrower than 704px,
+  where the properties have a second row.
   In `edit` mode the container needs a width of its own (a block, a grid cell, a flex item that grows): the editor does not give it one,
   and a container that takes its width from its content collapses. Below about 450px the toolbar's first row is cut off
   The diagram is drawn at a size that fits the container area left under the toolbar and the 12px below it
@@ -180,7 +182,7 @@ Variables take the form `--playmaker-<part>-<component>`. The following are avai
 - Lines: `line-route`, `line-block`, `line-motion`
 - The 3 colors the toolbar offers for players and lines besides the default color: `swatch-2` through `swatch-4`
 - Selection: `selection`, and `selection-outline` for the outline of the handles
-- Toolbar: `ui-font`, `ui-surface`, `ui-border`, `ui-text`, `ui-accent`, and `ui-accent-text` for the pictures of pressed buttons
+- Toolbar: `ui-font`, `ui-surface`, `ui-border`, `ui-text`, `ui-accent`, and `ui-accent-text` for the pictures of pressed buttons. The tint under the properties of the selection is `ui-accent` mixed into `ui-surface`
 - The toolbar's shape, for a host whose own controls are flat or square: `ui-divider` for its thin lines (its outline, and the lines between its groups and between the buttons of a segment), `ui-radius` for the corner of a control (a length in px or rem; the toolbar's own corner is 1.5 times as round, and `0px` squares both), and `ui-shadow` for the shadow it is raised with (a `box-shadow` value, or `none`; the root clips it at the top and at the sides, so only what falls below the toolbar shows)
 
 ## Supported environments

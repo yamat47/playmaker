@@ -10,8 +10,9 @@ import {
 } from "./playmaker.js";
 import { must } from "./test-support/must.js";
 
-// Narrower than the width at which the toolbar fits in one row, so it has two, and tall enough to
-// leave room for players on the canvas under them.
+// Wide enough for the toolbar to have one row, where the selection's part takes the place of the
+// ball position and the flip while it holds something. Tall enough to leave room for players on
+// the canvas under the toolbar.
 const CONTAINER_WIDTH = 800;
 const CONTAINER_HEIGHT = 600;
 
@@ -208,6 +209,8 @@ describe("Toolbar", () => {
     const { container, playmaker } = mount();
     await addPlayerAtSpot(container);
     const before = must(playmaker.getPlayData().players[0]).position.lateralYard;
+    // The placed player is selected, and its controls stand where the flip is.
+    await userEvent.keyboard("{Escape}");
 
     await button("Flip left and right").click();
 

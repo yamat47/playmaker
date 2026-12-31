@@ -161,7 +161,10 @@
   background: transparent;
   color: var(--_playmaker-ui-text);
   cursor: pointer;
-  transition: background-color 0.15s;
+  /* The picture turns with the background: a pressed button's light picture on a background still on its way is unreadable. */
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 
 /*

@@ -231,6 +231,11 @@ export class SelectionControls extends Disposable {
 
   private addPlayerControls(): (player: Player) => void {
     const { controller, messages } = this;
+    // Reading the theme computes the styles of the buttons already built, and a button styled
+    // before it is marked as pressed fades into the pressed look. So the theme is read first.
+    const read = createThemeReader(this.element);
+    const colors = this.colorOptions(read);
+    const defaultColor = read("playerColor");
     const setLabel = this.addLabel(messages.label);
     const setShape = this.addChoices(messages.shape, PLAYER_SHAPE_VALUES, messages.shapes, (v) =>
       controller.updateSelectedPlayer({ shape: v }),
@@ -239,8 +244,6 @@ export class SelectionControls extends Disposable {
     // Instead of a separate "solid or outline" choice, both are picked at once. The default
     // swatches leave the color to the theme, so a player keeps following the host's
     // --playmaker-player-color.
-    const read = createThemeReader(this.element);
-    const colors = this.colorOptions(read);
     const choices = PLAYER_FILL_VALUES.flatMap((fill) =>
       colors.map(({ name, value }) => ({
         name: messages.swatch(name, messages.fills[fill]),
@@ -254,7 +257,7 @@ export class SelectionControls extends Disposable {
         fill: fill === DEFAULT_PLAYER_FILL ? null : fill,
       }),
     );
-    swatches.paintDefault(read("playerColor"));
+    swatches.paintDefault(defaultColor);
     this.addDelete();
     return (player) => {
       setLabel(player.label);
@@ -266,6 +269,9 @@ export class SelectionControls extends Disposable {
 
   private addLineControls(): (line: Line) => void {
     const { controller, messages } = this;
+    // Read before the buttons are built, as for a player.
+    const read = createThemeReader(this.element);
+    const choices = this.colorOptions(read).map((color) => ({ ...color, fill: "solid" as const }));
     const setKind = this.addChoices(messages.kind, LINE_KIND_VALUES, messages.kinds, (v) =>
       controller.updateSelectedLine({ kind: v }),
     );
@@ -275,8 +281,6 @@ export class SelectionControls extends Disposable {
       messages.interpolations,
       (v) => controller.updateSelectedLine({ interpolation: v }),
     );
-    const read = createThemeReader(this.element);
-    const choices = this.colorOptions(read).map((color) => ({ ...color, fill: "solid" as const }));
     const swatches = this.addSwatches(choices, ({ value }) =>
       controller.updateSelectedLine({ color: value ?? null }),
     );
@@ -284,7 +288,8 @@ export class SelectionControls extends Disposable {
     return (line) => {
       setKind(line.kind);
       setInterpolation(line.interpolation);
-      // The theme's default color differs by kind, so the default swatch follows the kind.
+      // The theme's default color differs by kind, so the default swatch follows the kind. The
+      // read comes after the kind and the path are marked, so it styles their buttons as pressed.
       swatches.paintDefault(read(LINE_COLOR_TOKENS[line.kind]));
       swatches.press((choice) => showsColor(choice, line.color));
     };

@@ -36,7 +36,7 @@ Replace `0.1.0` in the URL with the version you use.
 </script>
 ```
 
-It assumes modern browsers and mouse input on a PC.
+It assumes modern browsers, with a mouse on a PC or a finger on a phone or a tablet.
 
 ## What it does
 

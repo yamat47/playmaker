@@ -1,6 +1,6 @@
 {
   "name": "@yamat47/playmaker",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "A JavaScript library for creating and displaying American football play diagrams",
   "keywords": [
     "american-football",

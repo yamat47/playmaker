@@ -11,3 +11,4 @@ export { createDefaultLayers, type EditorDecorations } from "./rendering/layer.j
 export { createThemeReader } from "./theme/theme-reader.js";
 export { replaceKeepingFocus } from "./ui/focus.js";
 export { Toolbar } from "./ui/toolbar.js";
+export { ZoomControl } from "./ui/zoom-control.js";

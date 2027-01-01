@@ -128,9 +128,30 @@ export interface CanvasPoint {
 }
 
 /**
- * Fits the zone window into the center of the viewport, keeping its aspect ratio, and converts
- * between yards and Canvas px. Field lines and numbers use absolute yards; players and lines
- * use positions relative to the LOS (FieldPosition).
+ * Which part of the zone window the viewport shows, for a screen too small to press a marker on
+ * with the whole window in it.
+ */
+export interface FieldView {
+  /** How many times the size at which the whole zone window fits the viewport. At least 1. */
+  readonly zoom: number;
+  /** The point of the field at the center of the viewport. */
+  readonly center: { readonly lateralYard: number; readonly absoluteYard: number };
+}
+
+/**
+ * At 4 times the fitted size a marker is as wide as a fingertip on a phone held upright, where
+ * the field is 7 px to the yard.
+ */
+export const MAX_FIELD_ZOOM = 4;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+/**
+ * Fits the zone window into the center of the viewport, keeping its aspect ratio, or shows the
+ * part of it a view asks for, and converts between yards and Canvas px. Field lines and numbers
+ * use absolute yards; players and lines use positions relative to the LOS (FieldPosition).
  */
 export class FieldGeometry {
   readonly viewportWidth: number;
@@ -139,6 +160,12 @@ export class FieldGeometry {
   /** Absolute yard of the LOS. The downfieldYard of a FieldPosition is the distance from here. */
   readonly losYard: number;
   readonly yardWindow: YardWindow;
+  /**
+   * The view as it is shown: the zoom within 1 and MAX_FIELD_ZOOM, and the center moved so that
+   * the viewport shows no more of the margin around the field than it does with the whole window
+   * in it. Along a side where the field is no larger than the viewport, it is in the middle.
+   */
+  readonly view: FieldView;
   /** Pixels per yard. The same value vertically and horizontally. */
   readonly scale: number;
   readonly fieldPixelWidth: number;
@@ -146,21 +173,67 @@ export class FieldGeometry {
   /** Canvas coordinates of the field's top left; the margin left by the aspect ratio mismatch. */
   readonly offsetX: number;
   readonly offsetY: number;
+  /** Pixels per yard with the whole zone window in the viewport. */
+  private readonly fitScale: number;
 
-  constructor(viewportWidth: number, viewportHeight: number, field: FieldState) {
+  /** Without a view, the whole zone window is shown. */
+  constructor(viewportWidth: number, viewportHeight: number, field: FieldState, view?: FieldView) {
     this.viewportWidth = viewportWidth;
     this.viewportHeight = viewportHeight;
     this.zone = field.zone;
     this.losYard = field.losYard;
     this.yardWindow = fieldZoneWindow(field.zone);
-    const windowLength = this.yardWindow.endYard - this.yardWindow.startYard;
+    const { startYard, endYard } = this.yardWindow;
+    const windowLength = endYard - startYard;
     const w = Math.max(0, viewportWidth);
     const h = Math.max(0, viewportHeight);
-    this.scale = Math.min(w / FIELD_WIDTH_YARDS, h / windowLength);
+    this.fitScale = Math.min(w / FIELD_WIDTH_YARDS, h / windowLength);
+    const zoom = clamp(view?.zoom ?? 1, 1, MAX_FIELD_ZOOM);
+    this.scale = this.fitScale * zoom;
     this.fieldPixelWidth = FIELD_WIDTH_YARDS * this.scale;
     this.fieldPixelHeight = windowLength * this.scale;
-    this.offsetX = (w - this.fieldPixelWidth) / 2;
-    this.offsetY = (h - this.fieldPixelHeight) / 2;
+    // Half of what the viewport shows, in yards. Not read where the field is no larger than the
+    // viewport, which includes a viewport of size 0, whose scale cannot divide.
+    const halfWidth = w / (2 * this.scale);
+    const halfHeight = h / (2 * this.scale);
+    const middle = { lateralYard: FIELD_WIDTH_YARDS / 2, absoluteYard: (startYard + endYard) / 2 };
+    const center = view?.center ?? middle;
+    this.view = {
+      zoom,
+      center: {
+        lateralYard:
+          this.fieldPixelWidth <= w
+            ? middle.lateralYard
+            : clamp(center.lateralYard, halfWidth, FIELD_WIDTH_YARDS - halfWidth),
+        absoluteYard:
+          this.fieldPixelHeight <= h
+            ? middle.absoluteYard
+            : clamp(center.absoluteYard, startYard + halfHeight, endYard - halfHeight),
+      },
+    };
+    this.offsetX = w / 2 - this.view.center.lateralYard * this.scale;
+    this.offsetY = h / 2 - (endYard - this.view.center.absoluteYard) * this.scale;
+  }
+
+  /**
+   * The view after a gesture that takes the point of the field at `from` to `to`, both in Canvas
+   * px, and multiplies the zoom by `factor`: two fingers that spread apart or slide together, or
+   * one that drags the field. The result is as asked; the geometry built from it keeps the zoom
+   * and the center within their limits.
+   */
+  viewMovedBy(from: CanvasPoint, to: CanvasPoint, factor: number): FieldView {
+    const zoom = clamp(this.view.zoom * factor, 1, MAX_FIELD_ZOOM);
+    const scale = this.fitScale * zoom;
+    if (scale <= 0) {
+      return this.view;
+    }
+    return {
+      zoom,
+      center: {
+        lateralYard: this.lateralYardForX(from.x) - (to.x - this.viewportWidth / 2) / scale,
+        absoluteYard: this.absoluteYardForY(from.y) + (to.y - this.viewportHeight / 2) / scale,
+      },
+    };
   }
 
   xForLateralYard(lateralYard: number): number {

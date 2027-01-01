@@ -11,6 +11,7 @@ import {
   replaceKeepingFocus,
   resolveMessages,
   Toolbar,
+  ZoomControl,
 } from "./browser/index.js";
 import {
   DisposableStore,
@@ -144,6 +145,7 @@ export class Playmaker implements IDisposable {
   readonly onDidChange: Event<PlayData>;
   private readonly store = new DisposableStore();
   private readonly root: HTMLElement;
+  private readonly stage: HTMLElement;
   private readonly surface: CanvasSurface;
   private readonly session: PlaySession;
   private currentMode: PlaymakerMode;
@@ -170,12 +172,12 @@ export class Playmaker implements IDisposable {
     container.appendChild(this.root);
     this.store.add(toDisposable(() => this.root.remove()));
 
-    const stage = document.createElement("div");
-    stage.className = "playmaker-stage";
-    this.root.appendChild(stage);
+    this.stage = document.createElement("div");
+    this.stage.className = "playmaker-stage";
+    this.root.appendChild(this.stage);
     const frame = this.session.controller.getFrame();
     this.surface = this.store.add(
-      new CanvasSurface(stage, frame.scene, this.surfaceDecorations(frame)),
+      new CanvasSurface(this.stage, frame.scene, this.surfaceDecorations(frame)),
     );
     // CanvasSurface draws the current diagram once its first size is known, so no draw here.
     this.ui = this.createUi();
@@ -208,6 +210,8 @@ export class Playmaker implements IDisposable {
       // The pointer input goes away with the editing UI and reports no leave, so the mark under
       // the pointer would come back with edit mode.
       this.session.controller.pointerLeave();
+      // What zooms and what ends a zoom go away with the editing UI too.
+      this.surface.showWholeField();
     }
     this.replaceUi();
     this.draw();
@@ -359,6 +363,7 @@ export class Playmaker implements IDisposable {
     if (this.currentMode === "edit") {
       this.toolbar = ui.add(new Toolbar(this.root, controller, this.surface.canvas, this.messages));
       ui.add(new PointerInput(this.root, this.surface, controller));
+      ui.add(new ZoomControl(this.stage, this.surface, this.messages));
     }
     return ui;
   }

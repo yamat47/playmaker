@@ -11,6 +11,7 @@ export const ja: Messages = {
   zoneLabel: "ボールの位置",
   zone: { "own-redzone": "自陣RZ", middle: "中央", redzone: "相手RZ" },
   flip: "左右反転",
+  showWholeField: "フィールド全体を表示",
   playerLimit: (maxPlayers) => `選手は ${maxPlayers} 人までです`,
   lineLimit: (maxLines) => `線は ${maxLines} 本までです`,
   player: "選手",

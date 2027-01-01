@@ -9,6 +9,7 @@ import {
   fieldWindowAspect,
   fieldZoneWindow,
   HASH_CENTER_OFFSET_YARDS_BY_LEAGUE,
+  MAX_FIELD_ZOOM,
   yardLinesInWindow,
   ZONE_WINDOW_LENGTH_YARDS,
   zoneWindowLength,
@@ -252,5 +253,123 @@ describe("fieldWindowAspect", () => {
 
   it("gives the taller red zone window a smaller ratio than middle", () => {
     expect(fieldWindowAspect("redzone")).toBeLessThan(fieldWindowAspect("middle"));
+  });
+});
+
+describe("FieldGeometry with a view", () => {
+  // The middle zone window, 53 yards by 30 from the 35 to the far 35, fills 530 by 300 px at 10 px
+  // to the yard.
+  const field = fieldStateForZone("middle");
+  const middle = { lateralYard: 26.5, absoluteYard: 50 };
+
+  it("shows the whole window, with its middle at the center, when no view is given", () => {
+    const g = new FieldGeometry(530, 300, field);
+
+    expect(g.view).toEqual({ zoom: 1, center: middle });
+  });
+
+  it("draws the field larger by the zoom around the center of the view", () => {
+    const g = new FieldGeometry(530, 300, field, {
+      zoom: 2,
+      center: { lateralYard: 20, absoluteYard: 45 },
+    });
+
+    expect(g.scale).toBeCloseTo(20, 10);
+    expect(g.fieldPixelWidth).toBeCloseTo(1060, 10);
+    expect(g.xForLateralYard(20)).toBeCloseTo(265, 10);
+    expect(g.yForAbsoluteYard(45)).toBeCloseTo(150, 10);
+  });
+
+  it("maps a canvas point back to the yard drawn there", () => {
+    const g = new FieldGeometry(530, 300, field, {
+      zoom: 2,
+      center: { lateralYard: 20, absoluteYard: 45 },
+    });
+
+    const position = g.fromCanvas({ x: 365, y: 50 });
+
+    expect(position.lateralYard).toBeCloseTo(25, 10);
+    expect(position.downfieldYard).toBeCloseTo(50 - field.losYard, 10);
+  });
+
+  it("keeps the zoom between 1 and MAX_FIELD_ZOOM", () => {
+    const small = new FieldGeometry(530, 300, field, { zoom: 0.5, center: middle });
+    const large = new FieldGeometry(530, 300, field, { zoom: 100, center: middle });
+
+    expect(small.view.zoom).toBe(1);
+    expect(large.view.zoom).toBe(MAX_FIELD_ZOOM);
+  });
+
+  it("moves a center near a corner in until the field's corner is at the viewport's", () => {
+    const g = new FieldGeometry(530, 300, field, {
+      zoom: 2,
+      center: { lateralYard: 0, absoluteYard: 65 },
+    });
+
+    expect(g.view.center).toEqual({ lateralYard: 13.25, absoluteYard: 57.5 });
+    expect(g.offsetX).toBeCloseTo(0, 10);
+    expect(g.offsetY).toBeCloseTo(0, 10);
+  });
+
+  it("moves a center past the far corner in until the field's far corner is at the viewport's", () => {
+    const g = new FieldGeometry(530, 300, field, {
+      zoom: 2,
+      center: { lateralYard: 60, absoluteYard: 20 },
+    });
+
+    expect(g.view.center).toEqual({ lateralYard: 39.75, absoluteYard: 42.5 });
+  });
+
+  it("keeps the field in the middle along a side where it is no larger than the viewport", () => {
+    const g = new FieldGeometry(530, 600, field, {
+      zoom: 1.5,
+      center: { lateralYard: 10, absoluteYard: 40 },
+    });
+
+    expect(g.view.center.absoluteYard).toBe(50);
+    expect(g.view.center.lateralYard).toBeCloseTo(530 / 2 / 15, 10);
+    expect(g.offsetY).toBeCloseTo((600 - 450) / 2, 10);
+  });
+
+  describe("viewMovedBy", () => {
+    it("keeps the yard under two fingers that spread apart around one point", () => {
+      const g = new FieldGeometry(530, 300, field);
+      const point = { x: 100, y: 100 };
+
+      const zoomed = new FieldGeometry(530, 300, field, g.viewMovedBy(point, point, 2));
+
+      expect(zoomed.view.zoom).toBe(2);
+      expect(zoomed.fromCanvas(point).lateralYard).toBeCloseTo(g.fromCanvas(point).lateralYard, 10);
+      expect(zoomed.fromCanvas(point).downfieldYard).toBeCloseTo(
+        g.fromCanvas(point).downfieldYard,
+        10,
+      );
+    });
+
+    it("takes the yard under a finger to where the finger went when the zoom stays", () => {
+      const g = new FieldGeometry(530, 300, field, { zoom: 2, center: middle });
+      const from = { x: 200, y: 100 };
+      const to = { x: 150, y: 120 };
+
+      const moved = new FieldGeometry(530, 300, field, g.viewMovedBy(from, to, 1));
+
+      expect(moved.view.zoom).toBe(2);
+      expect(moved.fromCanvas(to).lateralYard).toBeCloseTo(g.fromCanvas(from).lateralYard, 10);
+      expect(moved.fromCanvas(to).downfieldYard).toBeCloseTo(g.fromCanvas(from).downfieldYard, 10);
+    });
+
+    it("stops at MAX_FIELD_ZOOM and at the whole window", () => {
+      const g = new FieldGeometry(530, 300, field, { zoom: 2, center: middle });
+      const point = { x: 265, y: 150 };
+
+      expect(g.viewMovedBy(point, point, 100).zoom).toBe(MAX_FIELD_ZOOM);
+      expect(g.viewMovedBy(point, point, 0.01).zoom).toBe(1);
+    });
+
+    it("returns the view as it is for a viewport of size 0, which has no scale", () => {
+      const g = new FieldGeometry(0, 0, field);
+
+      expect(g.viewMovedBy({ x: 0, y: 0 }, { x: 10, y: 10 }, 2)).toBe(g.view);
+    });
   });
 });

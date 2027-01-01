@@ -94,6 +94,12 @@ export class CanvasSurface extends Disposable {
     return this.measure().fromCanvas({ x: clientX - rect.left, y: clientY - rect.top });
   }
 
+  /** A length in CSS px on the canvas as a length in yards at the scale the field is drawn. */
+  pxToYards(px: number): number {
+    const { scale } = this.measure();
+    return scale > 0 ? px / scale : 0;
+  }
+
   /**
    * Exports the given play diagram as a PNG (Blob) with the colors of the screen's theme variables.
    * The colors are fixed at call time: if the host reverts the variables while the font loads, or

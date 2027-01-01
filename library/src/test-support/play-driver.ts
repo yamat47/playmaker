@@ -1,5 +1,9 @@
 import { type Mock, vi } from "vitest";
-import type { IEditorController, PointerModifiers } from "../common/editing/editor.js";
+import type {
+  IEditorController,
+  PointerModifiers,
+  PointerPrecision,
+} from "../common/editing/editor.js";
 import { PlaySession } from "../common/editing/play-session.js";
 import type { LineKind } from "../common/model/line.js";
 import type { PlayData } from "../common/model/play-data.js";
@@ -27,11 +31,18 @@ export interface PlayDriver {
   startLine(from: FieldPosition, kind?: LineKind): void;
 }
 
+/** A fingertip at a scale where its half width is 3 yards. */
+export const FINGER: PointerPrecision = { slackYards: 3 };
+
 /**
  * Entry point for specification tests. Performs the consumer's operations in yard coordinates
- * and observes the diagram, the view state, and the notifications.
+ * and observes the diagram, the view state, and the notifications. Every press is made with
+ * `pointer`, a mouse unless one is given.
  */
-export function openPlay(data: unknown): PlayDriver {
+export function openPlay(
+  data: unknown,
+  { pointer }: { readonly pointer?: PointerPrecision } = {},
+): PlayDriver {
   const session = new PlaySession(data);
   const onChange = vi.fn<(data: PlayData) => void>();
   session.onDidChange(onChange);
@@ -47,17 +58,17 @@ export function openPlay(data: unknown): PlayDriver {
     onChange,
     notified,
     click(at) {
-      session.controller.pointerDown(at);
+      session.controller.pointerDown(at, pointer);
       session.controller.pointerUp(at);
     },
     drag(from, to, modifiers) {
-      session.controller.pointerDown(from);
+      session.controller.pointerDown(from, pointer);
       session.controller.pointerMove(to, modifiers);
       session.controller.pointerUp(to);
     },
     startLine(from, kind = "route") {
       session.controller.setTool(kind);
-      session.controller.pointerDown(from);
+      session.controller.pointerDown(from, pointer);
     },
   };
 }

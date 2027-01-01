@@ -143,9 +143,23 @@ export interface PointerModifiers {
 
 export const NO_MODIFIERS: PointerModifiers = { altKey: false };
 
+/** How exactly a pointer says where it is. */
+export interface PointerPrecision {
+  /**
+   * How far from the reported position the press may have been meant, in yards: 0 for a mouse,
+   * and about the half width of a fingertip, at the scale of the screen, for a touch. A press that
+   * lands on nothing acts on what is nearest within this distance, and it counts as a click until
+   * the pointer has traveled half of it, where that is more than the slop of a mouse.
+   */
+  readonly slackYards: number;
+}
+
+export const PRECISE_POINTER: PointerPrecision = { slackYards: 0 };
+
 /** Pointer operations (in yard space). */
 export interface IEditorGestures {
-  pointerDown(pos: FieldPosition): void;
+  /** The precision holds for the whole press and for a double-click that ends with it. */
+  pointerDown(pos: FieldPosition, precision?: PointerPrecision): void;
   /**
    * Also called at the last position when a modifier key changes during a press, so a drop
    * follows the keys held when it was last drawn.

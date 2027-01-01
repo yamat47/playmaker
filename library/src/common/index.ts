@@ -13,6 +13,8 @@ export {
   type IEditorUi,
   isLineTool,
   isToolAvailable,
+  type PointerPrecision,
+  PRECISE_POINTER,
   type SceneData,
 } from "./editing/editor.js";
 export { PlaySession } from "./editing/play-session.js";

@@ -26,6 +26,9 @@ import {
   hitTestLine,
   hitTestPlayer,
   type LineHandleHit,
+  nearestLine,
+  nearestLineHandle,
+  nearestPlayer,
   pointDistance,
 } from "../geometry/hit-test.js";
 import type { IIdFactory } from "../model/id-factory.js";
@@ -51,6 +54,8 @@ import {
   NO_MODIFIERS,
   NO_SELECTION,
   type PointerModifiers,
+  type PointerPrecision,
+  PRECISE_POINTER,
 } from "./editor.js";
 import { EditorNotifier } from "./editor-notifier.js";
 import {
@@ -152,6 +157,9 @@ export class EditorController extends Disposable implements IEditorController {
   // that must not remove the bend the drag just moved.
   private pressOrigin: FieldPosition | undefined;
   private lastPressDragged = false;
+  // How exact the pointer of the current press is, or of the last one once it is released: a
+  // double-click is reported after both of its presses.
+  private pressSlack = 0;
   // A label being typed in the toolbar, shown on its player until it is committed. Unlike a drag or
   // a drawing, which any change to the diagram ends, it is committed before anything else the
   // editor does, so a typed label is never lost to another edit.
@@ -245,8 +253,9 @@ export class EditorController extends Disposable implements IEditorController {
     });
   }
 
-  pointerDown(pos: FieldPosition): void {
+  pointerDown(pos: FieldPosition, precision: PointerPrecision = PRECISE_POINTER): void {
     this.pressOrigin = pos;
+    this.pressSlack = precision.slackYards;
     this.notifier.batch(() => {
       this.movePointer(pos);
       this.commitLabelDraft();
@@ -258,7 +267,7 @@ export class EditorController extends Disposable implements IEditorController {
         this.placePoint({ ...interaction, pressing: false }, pos);
         return;
       }
-      const target = this.pressTargetAt(pos);
+      const target = this.pressTargetAt(pos, this.pressSlack);
       switch (target.kind) {
         case "handle":
           this.grabHandle(target, pos);
@@ -302,7 +311,7 @@ export class EditorController extends Disposable implements IEditorController {
 
   pointerUp(pos: FieldPosition): void {
     this.lastPressDragged =
-      this.pressOrigin !== undefined && pointDistance(pos, this.pressOrigin) >= CLICK_SLOP_YARDS;
+      this.pressOrigin !== undefined && pointDistance(pos, this.pressOrigin) >= this.clickSlop();
     this.notifier.batch(() => {
       this.movePointer(pos);
       const interaction = this.interaction;
@@ -339,7 +348,13 @@ export class EditorController extends Disposable implements IEditorController {
     if (this.lastPressDragged) {
       return;
     }
-    const player = hitTestPlayer(this.model.getSnapshot().players, pos);
+    const target = this.pressTargetAt(pos, this.pressSlack);
+    // The end of the selected line takes a press where it overlaps a player, and a double-click
+    // there is still the player's.
+    const player =
+      target.kind === "player"
+        ? target.player
+        : hitTestPlayer(this.model.getSnapshot().players, pos);
     const interaction = this.interaction;
     if (interaction?.type === "draw-line") {
       // With a line tool, the first click of a double-click on a player started a drawing that has
@@ -348,13 +363,10 @@ export class EditorController extends Disposable implements IEditorController {
         this.commitLine();
         return;
       }
-    } else {
-      const handle = this.selectedLineHandleAt(pos);
-      const hit = handle?.hit;
-      if (handle !== undefined && hit?.kind === "waypoint") {
-        this.notifier.batch(() => this.removeWaypoint(handle.line, hit.index));
-        return;
-      }
+    } else if (target.kind === "handle" && target.hit.kind === "waypoint") {
+      const { line, hit } = target;
+      this.notifier.batch(() => this.removeWaypoint(line, hit.index));
+      return;
     }
     if (player === undefined) {
       return;
@@ -624,7 +636,7 @@ export class EditorController extends Disposable implements IEditorController {
    */
   private placeDragged(drag: DragInteraction, pos: FieldPosition): FieldPosition {
     const at = dragPosition(drag, pos);
-    return pointDistance(at, drag.origin) < CLICK_SLOP_YARDS ? drag.origin : this.clampToField(at);
+    return pointDistance(at, drag.origin) < this.clickSlop() ? drag.origin : this.clampToField(at);
   }
 
   private placePoint(draw: DrawInteraction, pos: FieldPosition): void {
@@ -706,12 +718,25 @@ export class EditorController extends Disposable implements IEditorController {
   }
 
   /**
+   * How far the pointer of the current press may travel and still count as a click. A fingertip
+   * rolls as it lands and lifts, by more than a mouse trembles, and a tap must not move what it
+   * selects.
+   */
+  private clickSlop(): number {
+    return Math.max(CLICK_SLOP_YARDS, this.pressSlack / 2);
+  }
+
+  /**
    * What a press at pos acts on with the current tool. The end and waypoint handles of the
    * selected line come first, so they can be moved even where they overlap a player or another
    * line. An insert handle gives way to a player, since it only offers a place for a new waypoint.
    * The add-player tool takes neither handles nor lines, so a player can be placed on a line.
+   *
+   * A press that lands on none of them acts on the nearest within slackYards, which is how a
+   * fingertip picks a marker a quarter of its width. The add-player tool does not reach: a player
+   * is placed beside another more often than a press meant for one misses it.
    */
-  private pressTargetAt(pos: FieldPosition): PressTarget {
+  private pressTargetAt(pos: FieldPosition, slackYards = 0): PressTarget {
     const { players, lines } = this.model.getSnapshot();
     const placesPlayers = this.tool === "add-player";
     const handle = placesPlayers ? undefined : this.selectedLineHandleAt(pos);
@@ -725,8 +750,41 @@ export class EditorController extends Disposable implements IEditorController {
     if (handle !== undefined) {
       return { kind: "handle", ...handle };
     }
-    const line = placesPlayers ? undefined : hitTestLine(lines, players, pos);
-    return line === undefined ? NO_PRESS_TARGET : { kind: "line", line };
+    if (placesPlayers) {
+      return NO_PRESS_TARGET;
+    }
+    const line = hitTestLine(lines, players, pos);
+    if (line !== undefined) {
+      return { kind: "line", line };
+    }
+    return slackYards > 0 ? this.nearestPressTarget(pos, slackYards) : NO_PRESS_TARGET;
+  }
+
+  /** The nearest of what a press can act on, within reachYards of pos. */
+  private nearestPressTarget(pos: FieldPosition, reachYards: number): PressTarget {
+    const scene = this.model.getSnapshot();
+    const selected = this.getSelectedLine();
+    const handle =
+      selected === undefined
+        ? undefined
+        : nearestLineHandle(lineHandles(scene, selected), pos, reachYards);
+    const player = nearestPlayer(scene.players, pos, reachYards);
+    const line = nearestLine(scene.lines, scene.players, pos, reachYards);
+    // In the order a direct press tests them, so that of two as near the earlier is taken.
+    let nearest = NO_PRESS_TARGET;
+    let gap = Number.POSITIVE_INFINITY;
+    if (selected !== undefined && handle !== undefined) {
+      nearest = { kind: "handle", line: selected, hit: handle.hit };
+      gap = handle.gap;
+    }
+    if (player !== undefined && player.gap < gap) {
+      nearest = { kind: "player", player: player.player };
+      gap = player.gap;
+    }
+    if (line !== undefined && line.gap < gap) {
+      nearest = { kind: "line", line: line.line };
+    }
+    return nearest;
   }
 
   private selectedLineHandleAt(pos: FieldPosition): SelectedLineHandle | undefined {
@@ -805,7 +863,7 @@ export class EditorController extends Disposable implements IEditorController {
     this.notifier.batch(() => {
       const released = { ...draw, pressing: false };
       const placed = addDraftPoint(released, pos, this.clampToField(pos));
-      if (pointDistance(pos, draw.pressedAt) < CLICK_SLOP_YARDS || placed.points.length === 0) {
+      if (pointDistance(pos, draw.pressedAt) < this.clickSlop() || placed.points.length === 0) {
         this.setInteraction(released);
         return;
       }

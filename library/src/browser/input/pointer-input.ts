@@ -4,6 +4,8 @@ import {
   type IEditorActions,
   type IEditorGestures,
   type IEditorScene,
+  type PointerPrecision,
+  PRECISE_POINTER,
   resolveKeyAction,
   toDisposable,
 } from "../../common/index.js";
@@ -12,7 +14,13 @@ import {
 export interface IPointerSurface {
   readonly canvas: HTMLCanvasElement;
   clientToYard(clientX: number, clientY: number): FieldPosition;
+  /** A length in CSS px on the canvas as a length in yards on the field. */
+  pxToYards(px: number): number;
 }
+
+// Half the width of the target a fingertip is given on a touch screen (44 to 48px), which is how
+// far from what it means a touch can land. A pen and a mouse say where they are.
+const TOUCH_SLACK_PX = 20;
 
 // Keys that reach a form control are left to the control's default behavior (text undo and so on).
 function isFormControl(target: EventTarget | null): boolean {
@@ -35,6 +43,10 @@ export class PointerInput extends Disposable {
     canvas.tabIndex = 0;
 
     const toYard = (e: MouseEvent) => surface.clientToYard(e.clientX, e.clientY);
+    const precisionOf = (e: PointerEvent): PointerPrecision =>
+      e.pointerType === "touch"
+        ? { slackYards: surface.pxToYards(TOUCH_SLACK_PX) }
+        : PRECISE_POINTER;
     // The pressed pointer. Up and cancel from any other (second finger, right button) are ignored.
     let activePointerId: number | null = null;
     // Where the primary pointer last was, to replay it when a modifier key changes mid-press.
@@ -49,7 +61,7 @@ export class PointerInput extends Disposable {
       canvas.focus({ preventScroll: true });
       canvas.setPointerCapture(e.pointerId);
       lastPointer = toYard(e);
-      controller.pointerDown(lastPointer);
+      controller.pointerDown(lastPointer, precisionOf(e));
     };
     // The line being drawn follows the pointer without a button held, so every move is passed on.
     const onPointerMove = (e: PointerEvent) => {

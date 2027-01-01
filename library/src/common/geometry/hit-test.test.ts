@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { player } from "../../test-support/fixtures.js";
 import type { Line } from "../model/line.js";
+import { PLAYER_RADIUS_YARDS } from "../model/player.js";
 import {
   distanceToSegment,
   hitLineHandle,
   hitTestLine,
   hitTestPlayer,
   LINE_HIT_TOLERANCE_YARDS,
+  nearestLine,
+  nearestLineHandle,
+  nearestPlayer,
   pointDistance,
+  WAYPOINT_HANDLE_RADIUS_YARDS,
 } from "./hit-test.js";
 
 describe("hitTestPlayer", () => {
@@ -279,5 +284,156 @@ describe("hitLineHandle", () => {
 
   it("returns undefined when no handle is hit", () => {
     expect(hitLineHandle(line, { lateralYard: 40, downfieldYard: 0 })).toBeUndefined();
+  });
+});
+
+describe("nearestPlayer", () => {
+  it("returns a gap of 0 for a point on the marker", () => {
+    const p = player("a", 10, 50);
+
+    expect(nearestPlayer([p], { lateralYard: 10.5, downfieldYard: 50 }, 2)).toEqual({
+      player: p,
+      gap: 0,
+    });
+  });
+
+  it("returns the distance from the marker's edge as the gap for a point beside it", () => {
+    const p = player("a", 10, 50);
+
+    const near = nearestPlayer([p], { lateralYard: 12, downfieldYard: 50 }, 2);
+
+    expect(near?.player).toBe(p);
+    expect(near?.gap).toBeCloseTo(2 - PLAYER_RADIUS_YARDS, 10);
+  });
+
+  it("returns undefined when the marker's edge is farther than the reach", () => {
+    const p = player("a", 10, 50);
+
+    expect(nearestPlayer([p], { lateralYard: 14, downfieldYard: 50 }, 2)).toBeUndefined();
+  });
+
+  it("returns the nearer player whatever the drawing order", () => {
+    const near = player("near", 10, 50);
+    const far = player("far", 16, 50);
+    const target = { lateralYard: 12, downfieldYard: 50 };
+
+    expect(nearestPlayer([near, far], target, 5)?.player).toBe(near);
+    expect(nearestPlayer([far, near], target, 5)?.player).toBe(near);
+  });
+
+  it("returns the later player in the array, drawn on top, when two are as near", () => {
+    const back = player("back", 10, 50);
+    const front = player("front", 14, 50);
+
+    expect(nearestPlayer([back, front], { lateralYard: 12, downfieldYard: 50 }, 5)?.player).toBe(
+      front,
+    );
+  });
+});
+
+describe("nearestLine", () => {
+  const players = [player("wr", 5, 50), player("te", 15, 50)];
+
+  function line(id: string, startPlayerId: string, lateralYard: number): Line {
+    return {
+      id,
+      kind: "route",
+      startPlayerId,
+      waypoints: [],
+      end: { lateralYard, downfieldYard: 60 },
+      interpolation: "straight",
+    };
+  }
+
+  it("returns a gap of 0 for a point within the tolerance of the line", () => {
+    const l = line("r", "wr", 5);
+
+    expect(nearestLine([l], players, { lateralYard: 5.3, downfieldYard: 55 }, 2)).toEqual({
+      line: l,
+      gap: 0,
+    });
+  });
+
+  it("returns the distance beyond the tolerance as the gap for a point beside the line", () => {
+    const l = line("r", "wr", 5);
+
+    const near = nearestLine([l], players, { lateralYard: 7, downfieldYard: 55 }, 2);
+
+    expect(near?.line).toBe(l);
+    expect(near?.gap).toBeCloseTo(2 - LINE_HIT_TOLERANCE_YARDS, 10);
+  });
+
+  it("returns undefined when the line is farther than the reach beyond its tolerance", () => {
+    const l = line("r", "wr", 5);
+
+    expect(nearestLine([l], players, { lateralYard: 9, downfieldYard: 55 }, 2)).toBeUndefined();
+  });
+
+  it("returns the nearer line whatever the drawing order", () => {
+    const near = line("near", "wr", 5);
+    const far = line("far", "te", 15);
+    const target = { lateralYard: 8, downfieldYard: 55 };
+
+    expect(nearestLine([near, far], players, target, 10)?.line).toBe(near);
+    expect(nearestLine([far, near], players, target, 10)?.line).toBe(near);
+  });
+
+  it("returns the later line in the array, drawn on top, when two are as near", () => {
+    const back = line("back", "wr", 5);
+    const front = line("front", "te", 15);
+
+    expect(
+      nearestLine([back, front], players, { lateralYard: 10, downfieldYard: 55 }, 10)?.line,
+    ).toBe(front);
+  });
+});
+
+describe("nearestLineHandle", () => {
+  const handles = {
+    waypointHandles: [
+      { lateralYard: 10, downfieldYard: 0 },
+      { lateralYard: 14, downfieldYard: 0 },
+    ],
+    endpointHandle: { lateralYard: 20, downfieldYard: 0 },
+    insertHandles: [{ lateralYard: 12, downfieldYard: 0 }],
+  };
+
+  it("returns a gap of 0 for a point on a handle", () => {
+    expect(nearestLineHandle(handles, { lateralYard: 10.5, downfieldYard: 0 }, 2)).toEqual({
+      hit: { kind: "waypoint", index: 0, point: { lateralYard: 10, downfieldYard: 0 } },
+      gap: 0,
+    });
+  });
+
+  it("returns the distance from the handle's edge as the gap for a point beside it", () => {
+    const near = nearestLineHandle(handles, { lateralYard: 22, downfieldYard: 0 }, 2);
+
+    expect(near?.hit.kind).toBe("endpoint");
+    expect(near?.gap).toBeCloseTo(2 - WAYPOINT_HANDLE_RADIUS_YARDS, 10);
+  });
+
+  it("returns undefined when every handle is farther than the reach", () => {
+    expect(nearestLineHandle(handles, { lateralYard: 30, downfieldYard: 0 }, 2)).toBeUndefined();
+  });
+
+  it("returns the nearer handle even when it is an insert handle", () => {
+    expect(
+      nearestLineHandle(handles, { lateralYard: 12.2, downfieldYard: 2 }, 3)?.hit,
+    ).toMatchObject({ kind: "insert", index: 0 });
+  });
+
+  it("returns the waypoint rather than an insert handle that is as near", () => {
+    expect(nearestLineHandle(handles, { lateralYard: 13, downfieldYard: 2 }, 3)?.hit).toMatchObject(
+      {
+        kind: "waypoint",
+        index: 1,
+      },
+    );
+  });
+
+  it("returns the end point rather than a waypoint that is as near", () => {
+    expect(nearestLineHandle(handles, { lateralYard: 17, downfieldYard: 2 }, 5)?.hit.kind).toBe(
+      "endpoint",
+    );
   });
 });

@@ -29,6 +29,26 @@ export function hitTestPlayer(
 }
 
 /**
+ * The player whose marker lies nearest to target, with the gap between the two: 0 on the marker,
+ * and at most reachYards. A pointer that is not a point, such as a fingertip, presses what is
+ * nearest to it rather than what is drawn on top. Of two players as near, the one drawn on top.
+ */
+export function nearestPlayer(
+  players: readonly Player[],
+  target: FieldPosition,
+  reachYards: number,
+): { readonly player: Player; readonly gap: number } | undefined {
+  let nearest: { readonly player: Player; readonly gap: number } | undefined;
+  for (const player of [...players].reverse()) {
+    const gap = Math.max(0, pointDistance(target, player.position) - PLAYER_RADIUS_YARDS);
+    if (gap <= reachYards && (nearest === undefined || gap < nearest.gap)) {
+      nearest = { player, gap };
+    }
+  }
+  return nearest;
+}
+
+/**
  * Distance (in yards) within which a line counts as hit. The line width is too thin to grab, so
  * this is kept separate from it. It is smaller than the player radius, which makes lines harder
  * to grab when pressing near a player.
@@ -84,6 +104,28 @@ export function hitTestLine(
   return undefined;
 }
 
+/**
+ * The drawn line nearest to target, with the gap between target and the band in which the line
+ * counts as hit: 0 inside the band, and at most reachYards. Of two lines as near, the one drawn
+ * on top.
+ */
+export function nearestLine(
+  lines: readonly Line[],
+  players: readonly Player[],
+  target: FieldPosition,
+  reachYards: number,
+): { readonly line: Line; readonly gap: number } | undefined {
+  let nearest: { readonly line: Line; readonly gap: number } | undefined;
+  for (const line of [...lines].reverse()) {
+    const distance = distanceToPolyline(target, drawnLinePath(line, players));
+    const gap = Math.max(0, distance - LINE_HIT_TOLERANCE_YARDS);
+    if (gap <= reachYards && (nearest === undefined || gap < nearest.gap)) {
+      nearest = { line, gap };
+    }
+  }
+  return nearest;
+}
+
 /** Radius (in yards) for grabbing the waypoint and end point handles of the selected line. */
 export const WAYPOINT_HANDLE_RADIUS_YARDS = 0.9;
 
@@ -110,29 +152,48 @@ export type LineHandleHit =
   | { readonly kind: "insert"; readonly index: number; readonly point: FieldPosition };
 
 /**
- * Returns the line handle hit by target. The end point is tested before the waypoints so that
- * an attempt to move the tip is not stolen by the last waypoint. Later waypoints are drawn in
- * front, so the searches run from the end. Insert handles come last: on a short segment they sit
- * close to the points that bound it, and moving an existing point is the likelier intent.
+ * The handles in the order they are tested: the end point before the waypoints, so that an attempt
+ * to move the tip is not stolen by the last waypoint, and later waypoints first, because they are
+ * drawn in front. Insert handles come last: on a short segment they sit close to the points that
+ * bound it, and moving an existing point is the likelier intent.
  */
+function handlesInHitOrder(handles: LineHandles): LineHandleHit[] {
+  return [
+    { kind: "endpoint", point: handles.endpointHandle },
+    ...handles.waypointHandles
+      .map((point, index): LineHandleHit => ({ kind: "waypoint", index, point }))
+      .reverse(),
+    ...handles.insertHandles
+      .map((point, index): LineHandleHit => ({ kind: "insert", index, point }))
+      .reverse(),
+  ];
+}
+
+/** Returns the line handle hit by target, the first in the order above. */
 export function hitLineHandle(
   handles: LineHandles,
   target: FieldPosition,
 ): LineHandleHit | undefined {
-  const within = (point: FieldPosition) =>
-    pointDistance(target, point) <= WAYPOINT_HANDLE_RADIUS_YARDS;
-  if (within(handles.endpointHandle)) {
-    return { kind: "endpoint", point: handles.endpointHandle };
-  }
-  for (const [index, point] of [...handles.waypointHandles.entries()].reverse()) {
-    if (within(point)) {
-      return { kind: "waypoint", index, point };
+  return handlesInHitOrder(handles).find(
+    (hit) => pointDistance(target, hit.point) <= WAYPOINT_HANDLE_RADIUS_YARDS,
+  );
+}
+
+/**
+ * The line handle nearest to target, with the gap between target and the handle: 0 on it, and at
+ * most reachYards. Of two handles as near, the first in the order hitLineHandle tests them.
+ */
+export function nearestLineHandle(
+  handles: LineHandles,
+  target: FieldPosition,
+  reachYards: number,
+): { readonly hit: LineHandleHit; readonly gap: number } | undefined {
+  let nearest: { readonly hit: LineHandleHit; readonly gap: number } | undefined;
+  for (const hit of handlesInHitOrder(handles)) {
+    const gap = Math.max(0, pointDistance(target, hit.point) - WAYPOINT_HANDLE_RADIUS_YARDS);
+    if (gap <= reachYards && (nearest === undefined || gap < nearest.gap)) {
+      nearest = { hit, gap };
     }
   }
-  for (const [index, point] of [...handles.insertHandles.entries()].reverse()) {
-    if (within(point)) {
-      return { kind: "insert", index, point };
-    }
-  }
-  return undefined;
+  return nearest;
 }

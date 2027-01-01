@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { cdp, page, userEvent } from "vitest/browser";
 import {
   CURRENT_PLAY_DATA_VERSION,
   type PlayData,
@@ -19,6 +19,10 @@ const CONTAINER_HEIGHT = 600;
 // Positions from the top-left corner of the canvas. Both fall inside the zone's window.
 const SPOT = { x: 300, y: 250 };
 const OTHER_SPOT = { x: 300, y: 120 };
+
+// Farther from SPOT than a click may land and still take the player there, and within what a
+// fingertip is allowed.
+const BESIDE_SPOT = { x: SPOT.x + 26, y: SPOT.y };
 
 const mounted: { container: HTMLElement; playmaker: Playmaker }[] = [];
 
@@ -89,6 +93,37 @@ describe("Placed elements", () => {
   });
 });
 
+type CanvasPosition = { readonly x: number; readonly y: number };
+
+/**
+ * Puts the fingers at `fingers` on the canvas, moves them there, or lifts those left out. They
+ * go through the browser, because a pointer event made in the page has no pointer behind it for
+ * the canvas to capture.
+ */
+async function touch(
+  canvas: HTMLCanvasElement,
+  type: "touchStart" | "touchMove" | "touchEnd",
+  fingers: readonly CanvasPosition[],
+): Promise<void> {
+  const { left, top } = canvas.getBoundingClientRect();
+  await cdp().send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: fingers.map(({ x, y }, id) => ({ x: left + x, y: top + y, id })),
+  });
+}
+
+/** Spreads two fingers on the canvas to three times their distance, and lifts them. */
+async function spreadTwoFingers(canvas: HTMLCanvasElement): Promise<void> {
+  const first = { x: 350, y: 400 };
+  await touch(canvas, "touchStart", [first]);
+  await touch(canvas, "touchStart", [first, { x: 450, y: 400 }]);
+  await touch(canvas, "touchMove", [
+    { x: 250, y: 400 },
+    { x: 550, y: 400 },
+  ]);
+  await touch(canvas, "touchEnd", []);
+}
+
 describe("Pointer editing", () => {
   it("adds one player and calls onChange once when the canvas is clicked with Player", async () => {
     const onChange = vi.fn<(data: PlayData) => void>();
@@ -146,6 +181,44 @@ describe("Pointer editing", () => {
     await userEvent.click(canvasIn(container), { position: SPOT });
 
     expect(playmaker.getPlayData().players).toEqual([]);
+  });
+});
+
+describe("Touch editing", () => {
+  it("selects the player beside a finger that lands off its marker", async () => {
+    const { container } = mount();
+    await addPlayerAtSpot(container);
+    await button("Select").click();
+    const canvas = canvasIn(container);
+    await userEvent.click(canvas, { position: OTHER_SPOT });
+
+    await touch(canvas, "touchStart", [BESIDE_SPOT]);
+    await touch(canvas, "touchEnd", []);
+
+    await expect.element(page.getByRole("textbox", { name: "Label" })).toBeVisible();
+  });
+
+  it("shows the whole field again when Show the whole field is pressed after two fingers spread", async () => {
+    const { container } = mount();
+
+    await spreadTwoFingers(canvasIn(container));
+    await button("Show the whole field").click();
+
+    await expect.element(button("Show the whole field")).not.toBeInTheDocument();
+  });
+
+  it("places no point of the line being drawn for the fingers that spread to zoom", async () => {
+    const { container, playmaker } = mount();
+    await addPlayerAtSpot(container);
+    const canvas = canvasIn(container);
+    await button("Route").click();
+    await userEvent.click(canvas, { position: SPOT });
+    await userEvent.click(canvas, { position: OTHER_SPOT });
+
+    await spreadTwoFingers(canvas);
+    await button("Finish the line").click();
+
+    expect(must(playmaker.getPlayData().lines[0]).waypoints).toEqual([]);
   });
 });
 

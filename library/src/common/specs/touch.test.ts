@@ -136,6 +136,38 @@ describe("Pressing with a finger", () => {
   });
 });
 
+describe("Asking whether a press would land on empty space", () => {
+  it("says it would where a fingertip reaches no player and no line", () => {
+    const play = openWithFinger();
+
+    expect(play.editor.pressesEmptySpace(yd(10, -6), FINGER)).toBe(true);
+  });
+
+  it("says it would not beside a player a finger would take, though a mouse there would", () => {
+    const play = openWithFinger();
+
+    expect(play.editor.pressesEmptySpace(yd(10, -3), FINGER)).toBe(false);
+    expect(play.editor.pressesEmptySpace(yd(10, -3))).toBe(true);
+  });
+
+  it("says it would not with the add-player tool, which places a player there", () => {
+    const play = openWithFinger();
+
+    play.editor.setTool("add-player");
+
+    expect(play.editor.pressesEmptySpace(yd(10, -6), FINGER)).toBe(false);
+  });
+
+  it("says it would not while a line is being drawn, where a press places its next point", () => {
+    const play = openWithFinger();
+
+    play.startLine(yd(20, 0));
+    play.editor.pointerUp(yd(20, 0));
+
+    expect(play.editor.pressesEmptySpace(yd(10, -6), FINGER)).toBe(false);
+  });
+});
+
 describe("Pressing with a mouse", () => {
   it("clears the selection when a click lands beside a player", () => {
     const play = openPlay(twoPlayersWithRoute());

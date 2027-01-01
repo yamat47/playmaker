@@ -35,6 +35,8 @@ export interface Messages {
   readonly zone: Readonly<Record<FieldZone, string>>;
   /** Mirrors the whole play. */
   readonly flip: string;
+  /** Ends a zoom: the field is drawn whole again. */
+  readonly showWholeField: string;
   readonly playerLimit: (maxPlayers: number) => string;
   readonly lineLimit: (maxLines: number) => string;
   /** The tool that places a player, and the group of a selected player's controls. */
@@ -69,6 +71,7 @@ export const en: Messages = {
   zoneLabel: "Ball position",
   zone: FIELD_ZONE_LABELS,
   flip: "Flip left and right",
+  showWholeField: "Show the whole field",
   playerLimit: (maxPlayers) => `Up to ${maxPlayers} players`,
   lineLimit: (maxLines) => `Up to ${maxLines} lines`,
   player: "Player",

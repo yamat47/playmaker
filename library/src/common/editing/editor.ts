@@ -166,6 +166,11 @@ export interface IEditorGestures {
    */
   pointerMove(pos: FieldPosition, modifiers?: PointerModifiers): void;
   pointerUp(pos: FieldPosition): void;
+  /**
+   * Whether a press at pos would land on empty space, where it does no more than clear the
+   * selection: on no player, line, or handle, and with nothing to place there.
+   */
+  pressesEmptySpace(pos: FieldPosition, precision?: PointerPrecision): boolean;
   /** The pointer left the field, so nothing is marked as under it. */
   pointerLeave(): void;
   /**

@@ -1,7 +1,10 @@
 import {
+  type CanvasPoint,
   Disposable,
+  Emitter,
   FieldGeometry,
   type FieldPosition,
+  type FieldView,
   type ImageExportOptions,
   type SceneData,
   toDisposable,
@@ -27,6 +30,11 @@ export class CanvasSurface extends Disposable {
   private readonly layers: SurfaceLayers;
   private scene: SceneData;
   private decorations: EditorDecorations | undefined;
+  // The part of the field that is shown, or undefined for the whole zone window.
+  private view: FieldView | undefined;
+  private readonly _onDidChangeView = this._register(new Emitter<void>());
+  /** Fires when the part of the field that is shown changes. */
+  readonly onDidChangeView = this._onDidChangeView.event;
   private frameRequest: number | undefined;
   private dpr = 0;
   // Removes the DPR watchers all at once on dispose.
@@ -92,6 +100,27 @@ export class CanvasSurface extends Disposable {
   clientToYard(clientX: number, clientY: number): FieldPosition {
     const rect = this.canvas.getBoundingClientRect();
     return this.measure().fromCanvas({ x: clientX - rect.left, y: clientY - rect.top });
+  }
+
+  /** Whether the canvas shows a part of the zone window, larger, rather than the whole of it. */
+  get isZoomed(): boolean {
+    return this.view !== undefined;
+  }
+
+  /**
+   * Takes the point of the field at `from` to `to`, both in client coordinates, and multiplies the
+   * zoom by `factor`. The zoom stops at the whole zone window and at MAX_FIELD_ZOOM, and the field
+   * does not leave the canvas.
+   */
+  moveView(from: CanvasPoint, to: CanvasPoint, factor: number): void {
+    const rect = this.canvas.getBoundingClientRect();
+    const local = ({ x, y }: CanvasPoint): CanvasPoint => ({ x: x - rect.left, y: y - rect.top });
+    this.setView(this.measure().viewMovedBy(local(from), local(to), factor));
+  }
+
+  /** Shows the whole zone window again. */
+  showWholeField(): void {
+    this.setView(undefined);
   }
 
   /** A length in CSS px on the canvas as a length in yards at the scale the field is drawn. */
@@ -180,7 +209,27 @@ export class CanvasSurface extends Disposable {
 
   private measure(): FieldGeometry {
     const { clientWidth, clientHeight } = this.host;
-    return new FieldGeometry(clientWidth, clientHeight, this.scene.field);
+    return new FieldGeometry(clientWidth, clientHeight, this.scene.field, this.view);
+  }
+
+  /**
+   * Keeps the view as the geometry shows it, so a drag past an edge does not have to be dragged
+   * back before the field moves again, and keeps no view at all at zoom 1, which is the whole
+   * window wherever its center was asked to be.
+   */
+  private setView(asked: FieldView | undefined): void {
+    const before = this.measure().view;
+    this.view = asked;
+    const shown = this.measure().view;
+    this.view = shown.zoom > 1 ? shown : undefined;
+    if (
+      shown.zoom !== before.zoom ||
+      shown.center.lateralYard !== before.center.lateralYard ||
+      shown.center.absoluteYard !== before.center.absoluteYard
+    ) {
+      this._onDidChangeView.fire();
+      this.invalidate();
+    }
   }
 
   // The size and the theme variables are read from the element the canvas was placed in.

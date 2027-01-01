@@ -333,6 +333,14 @@ export class EditorController extends Disposable implements IEditorController {
     });
   }
 
+  pressesEmptySpace(pos: FieldPosition, precision: PointerPrecision = PRECISE_POINTER): boolean {
+    return (
+      this.interaction === undefined &&
+      this.tool !== "add-player" &&
+      this.pressTargetAt(pos, precision.slackYards).kind === "none"
+    );
+  }
+
   pointerLeave(): void {
     this.movePointer(undefined);
   }

@@ -42,6 +42,7 @@ const ICONS = {
   straight: [{ d: "M4 18 11 7l4.5 8L20 6" }],
   bezier: [{ d: "M4 18c2-9 5-12 7.5-7s5 4 8.5-5" }],
   chevron: [{ d: "M7 10l5 5 5-5" }],
+  fit: [{ d: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" }],
 } as const satisfies Record<string, readonly IconStroke[]>;
 
 export type IconName = keyof typeof ICONS;

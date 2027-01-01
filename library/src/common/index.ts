@@ -1,4 +1,4 @@
-export type { Event } from "./base/event.js";
+export { Emitter, type Event } from "./base/event.js";
 export { Disposable, DisposableStore, type IDisposable, toDisposable } from "./base/lifecycle.js";
 export { computeFieldMetrics, type FieldMetrics } from "./design/metrics.js";
 export {
@@ -27,6 +27,7 @@ export {
   displayYardNumber,
   FIELD_WIDTH_YARDS,
   FieldGeometry,
+  type FieldView,
   HASH_CENTER_OFFSET_YARDS_BY_LEAGUE,
   YARD_LINE_INTERVAL_YARDS,
   yardLinesInWindow,

@@ -469,9 +469,29 @@
     height: 32px;
   }
 
+  /*
+   * A color stays a dot of 24px, and what takes the finger around it is as wide as a control, 36px: a dot that size
+   * would be the largest thing in the row. The dots stand 12px apart so that the room of one ends where the next
+   * begins.
+   */
+  .playmaker-toolbar__swatches {
+    gap: 12px;
+  }
+
   .playmaker-toolbar__swatch {
+    position: relative;
     width: 24px;
     height: 24px;
+  }
+
+  .playmaker-toolbar__swatch::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--_playmaker-ui-control);
+    height: var(--_playmaker-ui-control);
+    translate: -50% -50%;
   }
 
   /* The two ends of the row part the tools from Undo and Redo, as the line does in one row. */

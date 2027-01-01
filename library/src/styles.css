@@ -59,17 +59,20 @@
 
 /*
  * The editing UI is placed as HTML rather than drawn on the canvas, so it does not appear in the exported PNG.
- * Overlaying it on the canvas would hide the field, so the toolbar is laid out above the canvas with grid.
- * The root is a container so that the toolbar can go to two rows by the root's own width, whatever the page around it.
+ * Overlaying it on the canvas would hide the field, so the toolbar is laid out above the canvas with grid, or under
+ * it on a root as narrow as a phone. The root is a container so that the toolbar can change its rows and its place by
+ * the root's own width, whatever the page around it. A container cannot restyle itself, so both places are rows of
+ * this grid and the toolbar moves between them; the row it is not in is empty and takes no room. The 12px between the
+ * toolbar and the stage are the toolbar's margin for the same reason: a gap would stay around the empty row.
  */
 .playmaker-root[data-mode="edit"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "toolbar"
-    "stage";
-  gap: 12px;
+    "stage"
+    "dock";
   container: playmaker / inline-size;
 }
 
@@ -99,6 +102,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-bottom: 12px;
   padding: 6px 8px;
   border: 1px solid var(--_playmaker-ui-divider);
   border-radius: calc(var(--_playmaker-ui-radius) * 1.5);
@@ -161,7 +165,7 @@
  * with the selection's part in the second: a row that came and went with the selection would move the field under
  * the pointer.
  */
-@container playmaker (width < 704px) {
+@container playmaker (480px <= width < 704px) {
   .playmaker-toolbar {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -360,4 +364,103 @@
 .playmaker-toolbar__swatch[aria-pressed="true"] {
   outline: 2px solid var(--_playmaker-ui-accent);
   outline-offset: 2px;
+}
+
+/*
+ * Below 480px the root is a phone held upright, and what presses is a finger. The toolbar goes under the field,
+ * where the hand that holds the phone reaches it and does not cover the field on its way. It has two rows at all
+ * times, as above. The upper one, next to the field, is the part that is acted on, the selection's while it holds
+ * something and the play's otherwise, as at the right end of the one row on a wide root. The lower one is the tools
+ * with Undo and Redo, spread over the width. The rules stand at the end of the sheet because they change controls
+ * that are styled further up. A control is 36px with 4px to the next, since a fingertip needs about
+ * 40px and the smallest phone leaves the seven of the lower row no more.
+ */
+@container playmaker (width < 480px) {
+  .playmaker-toolbar {
+    --_playmaker-ui-control: 36px;
+
+    grid-area: dock;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin: 12px 0 0;
+  }
+
+  .playmaker-toolbar__play,
+  .playmaker-toolbar__selection {
+    grid-row: 1;
+    margin-left: 0;
+  }
+
+  .playmaker-toolbar__play {
+    justify-content: space-between;
+  }
+
+  .playmaker-toolbar__controls {
+    grid-row: 2;
+    justify-content: space-between;
+  }
+
+  /* On a root too narrow for seven controls of 36px the tools give way, down to the size of their pictures. */
+  .playmaker-toolbar__controls .playmaker-toolbar__segment {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .playmaker-toolbar__controls .playmaker-toolbar__segment .playmaker-toolbar__button {
+    flex: 0 1 var(--_playmaker-ui-control);
+    min-width: 24px;
+  }
+
+  /*
+   * A selected player's part is wider than a phone: the label, the two shapes, eight colors, and Delete. It scrolls
+   * sideways under the finger rather than taking a third row from the field, and Delete, the one control with no
+   * other way to it without a keyboard, stays at its end over whatever scrolls under it. The tint is drawn by the
+   * part's own background here: the shadow that widens it on a wide root would be cut off by the scrolling.
+   */
+  .playmaker-toolbar__selection {
+    gap: 6px;
+    margin-right: 0;
+    padding: 0 0 0 4px;
+    box-shadow: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .playmaker-toolbar__selection > :last-child {
+    position: sticky;
+    right: 0;
+    margin-left: auto;
+    border-radius: 0 var(--_playmaker-ui-radius) var(--_playmaker-ui-radius) 0;
+    background: var(--_playmaker-ui-selection);
+    /* Fades what scrolls under the button's left edge, which says that there is more. */
+    box-shadow: -10px 0 8px -2px var(--_playmaker-ui-selection);
+  }
+
+  /* Safari zooms the page in on a field whose text is under 16px, and the field would leave the screen. */
+  .playmaker-toolbar__input,
+  .playmaker-toolbar__select select {
+    font-size: 16px;
+  }
+
+  .playmaker-toolbar__input {
+    width: 64px;
+    height: 32px;
+  }
+
+  .playmaker-toolbar__swatch {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* The two ends of the row part the tools from Undo and Redo, as the line does in one row. */
+  .playmaker-toolbar__sep {
+    display: none;
+  }
+
+  .playmaker-toolbar:has(> .playmaker-toolbar__selection:not(:empty)) > .playmaker-toolbar__play,
+  .playmaker-toolbar__selection:empty {
+    display: none;
+  }
 }

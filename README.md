@@ -12,7 +12,7 @@ It is published on npm as `@yamat47/playmaker` (MIT). The demo is at https://pla
 npm install @yamat47/playmaker
 ```
 
-The output is ESM only, so the consumer runs it through a bundler. It assumes modern browsers and mouse input on a PC.
+The output is ESM only, so the consumer runs it through a bundler. It assumes modern browsers, with a mouse on a PC or a finger on a phone or a tablet.
 Pages without a bundler can load it from a CDN. It has no dependencies, and the fonts are bundled into the JS.
 Replace `0.1.0` in the URL with the version you use.
 
@@ -148,7 +148,12 @@ Horizontally, the range runs from the sideline to `FIELD_WIDTH_YARDS` (53). Vert
   Its height does not change with the selection: 46px, or 84px when the container is narrower than 704px,
   where the properties have a second row.
   In `edit` mode the container needs a width of its own (a block, a grid cell, a flex item that grows): the editor does not give it one,
-  and a container that takes its width from its content collapses. Below about 450px the toolbar's first row is cut off
+  and a container that takes its width from its content collapses.
+  In a container narrower than 480px (a phone held upright) the toolbar is under the diagram instead (92px, and the 12px between them):
+  the tools with Undo and Redo at the bottom edge, and over them the ball position and the flip or the properties of the selection,
+  which scroll sideways where they are wider than the container.
+  On a touch screen a touch takes the player, line, or handle nearest to it, two fingers zoom into the field and move it,
+  and a button at the corner of the field brings the whole of it back
   The diagram is drawn at a size that fits the container area left under the toolbar and the 12px below it
 - `view`: read-only. No editing UI is shown
 - Switching with `setMode` only attaches or detaches the editing UI and input. The diagram and the Undo history remain
@@ -187,8 +192,8 @@ Variables take the form `--playmaker-<part>-<component>`. The following are avai
 
 ## Supported environments
 
-**Desktop environments only**, on modern browsers (the latest 2 versions of
-Chrome / Firefox / Safari / Edge). Mobile / touch and a11y are out of scope (`docs/prd.md`, chapter 8).
+Modern browsers (the latest 2 versions of Chrome / Firefox / Safari / Edge), with a mouse on a desktop
+or a finger on a phone or a tablet. a11y is out of scope (`docs/prd.md`, chapter 8).
 The editing UI is English by default and ships Japanese, chosen with the `locale` option. Error messages are English only.
 
 ## Development

@@ -126,8 +126,9 @@ In edit mode the following editing operations are available:
 - Switch the field zone
 - Flip the whole play left to right, so a play drawn to one side can be run to the other
 - See before pressing what a press would act on: the player or line under the pointer is marked, and the pointer shape says whether a press grabs, selects, places, or starts something
+- Do all of the above with a finger on a touch screen as narrow as a phone held upright. A touch takes the player, the line, or the handle nearest to it within a fingertip's reach, since a marker there is smaller than the finger that means it. Two fingers zoom into a part of the field and move it, and a button brings the whole field back
 
-The toolbar is placed above the Canvas. It holds the tools, Undo and Redo, the field zone, and the flip, and while a player or a line is selected, the properties of that element and the button that deletes it. Its buttons show pictures, with their names as tooltips, and no text explains the gestures. Selecting an element does not move the diagram.
+The toolbar is placed above the Canvas, or under it in a container as narrow as a phone, where the thumb reaches. It holds the tools, Undo and Redo, the field zone, and the flip, and while a player or a line is selected, the properties of that element and the button that deletes it. Its buttons show pictures, with their names as tooltips, and no text explains the gestures. Selecting an element does not move the diagram.
 
 ### 5.5 view mode
 
@@ -154,7 +155,7 @@ The play diagram can be output as a PNG image, from the editor and from a `PlayD
 
 ### 6.1 Browser support
 
-Modern browsers (the latest 2 versions of Chrome / Firefox / Safari / Edge). **Desktop environments only**.
+Modern browsers (the latest 2 versions of Chrome / Firefox / Safari / Edge), on a desktop with a mouse and on a phone or a tablet with a finger.
 
 ### 6.2 Performance
 
@@ -207,7 +208,7 @@ The following are deliberately left out of scope.
 - Drawing the LOS (Line of Scrimmage)
 - Multi-select (selecting multiple players / lines at once and operating on them in bulk)
 - Operations that align elements to each other (features like PowerPoint's alignment. This needs bulk movement, so it is not built. Restricting positions to grid points replaces it)
-- Zoom / pan
+- Zoom / pan with a mouse or with keys (two fingers zoom and move the field, 5.4; a screen a mouse is used on shows the whole field at a size that can be pressed)
 - Copy & paste
 - Keyboard shortcuts other than Undo / Redo, Delete, Esc, committing a line drawing, and typing a label
 - Minimum and maximum constraints on the container size (the consumer's responsibility)
@@ -222,7 +223,7 @@ The following are deliberately left out of scope.
 
 ### 8.3 Platforms and environments left out
 
-- **Mobile-specific UI / touch support** (PC + mouse only)
+- **Aids for a finger beyond 5.4**: a loupe or an offset that shows what the finger covers, and anything specific to a pen
 - **Accessibility (a11y) support**
 
 ### 8.4 Distribution and operation policies left out
